@@ -29,10 +29,6 @@ constexpr uint32_t kOptWindListAddr = 0x000F8100u;
 constexpr uint32_t kOptWindIdsAddr = 0x000F8200u;
 constexpr uint32_t kOptStrPoolAddr = 0x000F8600u;
 constexpr uint32_t kOptStrStride = 32u;
-constexpr uint32_t kFpsStrAddr = 0x000F9400u;
-constexpr uint32_t kFpsRefStrAddr = 0x000F9420u;
-constexpr uint32_t kFontDrawVtable = 0x0047BCD0u;
-constexpr uint32_t kFontDefaultSpaceAddr = 4587520u - 11032u;
 
 constexpr uint32_t kOptStrIdTitle = 0x7FFF0000u;
 constexpr uint32_t kOptStrIdRowBase = 0x7FFF0001u;
@@ -78,9 +74,6 @@ bool g_creating_recomp_frame = false;
 bool g_recomp_title_override = false;
 std::vector<app::Mode> g_res_modes;
 std::vector<std::string> g_res_labels;
-std::vector<uint32_t> g_live_fonts;
-uint32_t g_fps_font = 0u;
-int32_t g_fps_font_score = INT32_MAX;
 
 uint8_t* rdram_ptr(ps2::CpuContext& ctx, uint32_t addr, uint32_t len) {
     constexpr uint32_t kRdramSize = 32u * 1024u * 1024u;
@@ -91,140 +84,6 @@ uint8_t* rdram_ptr(ps2::CpuContext& ctx, uint32_t addr, uint32_t len) {
     }
     if (off >= kRdramSize || len > kRdramSize - off) return nullptr;
     return ctx.rdram + off;
-}
-
-bool is_glow_font_caller(uint32_t ra) {
-    return ra == 0x00194DB4u || ra == 0x0023352Cu || ra == 0x002D336Cu || ra == 0x003A59BCu;
-}
-
-void reset_font_draw_state(ps2::CpuContext& ctx, uint32_t font) {
-    const uint32_t one_bits = std::bit_cast<uint32_t>(1.0f);
-    const uint32_t def_space = ps2::mem::read32(ctx, kFontDefaultSpaceAddr);
-    ps2::mem::write32(ctx, font + 16u, one_bits);
-    ps2::mem::write32(ctx, font + 20u, one_bits);
-    ps2::mem::write32(ctx, font + 24u, one_bits);
-    ps2::mem::write32(ctx, font + 32u, 0u);
-    ps2::mem::write32(ctx, font + 36u, 0u);
-    ps2::mem::write32(ctx, font + 40u, 0u);
-    ps2::mem::write32(ctx, font + 272u, def_space);
-    ps2::mem::write32(ctx, font + 276u, def_space);
-    ps2::mem::write32(ctx, font + 280u, 0u);
-    ps2::mem::write32(ctx, font + 284u, one_bits);
-    ps2::mem::write32(ctx, font + 288u, 0u);
-    ps2::mem::write32(ctx, font + 292u, 0u);
-    ps2::mem::write32(ctx, font + 296u, 0u);
-    ps2::mem::write32(ctx, font + 344u, 0u);
-    ps2::mem::write32(ctx, font + 348u, 0u);
-    ps2::mem::write32(ctx, font + 360u, 0u);
-}
-
-bool measure_fps_font(ps2::CpuContext& ctx, uint32_t font, uint32_t ref_str_addr,
-                      int32_t& out_h, int32_t& out_w, int32_t& out_score) {
-    uint8_t* raw = rdram_ptr(ctx, font, 368u);
-    if (!raw) return false;
-    if (ps2::mem::read32(ctx, font + 176u) != kFontDrawVtable) return false;
-    if (ps2::mem::read64(ctx, font + 320u) == 0ull) return false;
-    if (ps2::mem::read32(ctx, font + 336u) == 0u) return false;
-
-    uint8_t saved[368];
-    std::memcpy(saved, raw, sizeof(saved));
-
-    reset_font_draw_state(ctx, font);
-    ps2::mem::write32(ctx, font + 352u, ref_str_addr);
-    ps2::mem::write32(ctx, font + 356u, 0u);
-
-    ctx.gpr[4].s64[0] = static_cast<int64_t>(static_cast<int32_t>(font));
-    ps2::call_indirect(ctx, 0x00162370u, 0x00162370u);
-    const int32_t font_h = static_cast<int32_t>(ctx.gpr[2].u32[0]);
-
-    ctx.gpr[4].s64[0] = static_cast<int64_t>(static_cast<int32_t>(font));
-    ps2::call_indirect(ctx, 0x00162250u, 0x00162250u);
-    const int32_t font_w = static_cast<int32_t>(ctx.gpr[2].u32[0]);
-
-    std::memcpy(raw, saved, sizeof(saved));
-
-    if (font_h <= 4 || font_w <= 20) return false;
-
-    const float aspect = static_cast<float>(font_w) / static_cast<float>(font_h);
-    int32_t score = std::abs(font_h - 20) * 4;
-    if (font_h < 12 || font_h > 30) score += 200;
-    if (aspect < 2.2f || aspect > 5.5f) score += 150;
-    out_h = font_h;
-    out_w = font_w;
-    out_score = score;
-    return true;
-}
-
-bool try_draw_fps_with_font(ps2::CpuContext& ctx, uint32_t font, uint32_t fps_str_addr,
-                            int32_t ref_h, int32_t ref_w) {
-    uint8_t* raw = rdram_ptr(ctx, font, 368u);
-    if (!raw || ref_h <= 4 || ref_w <= 20) return false;
-    if (ps2::mem::read32(ctx, font + 176u) != kFontDrawVtable) return false;
-    if (ps2::mem::read64(ctx, font + 320u) == 0ull) return false;
-    if (ps2::mem::read32(ctx, font + 336u) == 0u) return false;
-
-    uint8_t saved[368];
-    std::memcpy(saved, raw, sizeof(saved));
-
-    reset_font_draw_state(ctx, font);
-    ps2::mem::write32(ctx, font + 352u, fps_str_addr);
-    ps2::mem::write32(ctx, font + 356u, 0u);
-
-    const uint32_t one_bits = std::bit_cast<uint32_t>(1.0f);
-    const float scale_y = std::clamp(13.0f / static_cast<float>(ref_h), 0.12f, 2.0f);
-    const float natural_w = static_cast<float>(ref_w) * scale_y;
-    const float scale_x = (natural_w > 1.0f)
-        ? scale_y * std::clamp(44.0f / natural_w, 0.72f, 1.30f)
-        : scale_y;
-    const uint32_t scale_x_bits = std::bit_cast<uint32_t>(scale_x);
-    const uint32_t scale_y_bits = std::bit_cast<uint32_t>(scale_y);
-    const uint32_t shadow_off = std::bit_cast<uint32_t>(1.5f);
-
-    ctx.gpr[4].s64[0] = 0;
-    ps2::call_indirect(ctx, 0x00182F78u, 0x00227A50u);
-    const uint32_t col = ctx.gpr[2].u32[0];
-    ps2::mem::write128(ctx, font + 48u, ps2::mem::read128(ctx, col));
-    const uint32_t alpha_u = ps2::mem::read32(ctx, col + 12u);
-
-    ps2::mem::write32(ctx, font + 16u, scale_x_bits);
-    ps2::mem::write32(ctx, font + 20u, scale_y_bits);
-    ps2::mem::write32(ctx, font + 24u, one_bits);
-    ps2::mem::write32(ctx, font + 300u, alpha_u);
-    ps2::mem::write32(ctx, font + 304u, shadow_off);
-    ps2::mem::write32(ctx, font + 308u, shadow_off);
-    ps2::mem::write32(ctx, font + 312u, 0u);
-    ps2::mem::write32(ctx, font + 316u, one_bits);
-
-    const uint32_t vt = ps2::mem::read32(ctx, font + 176u);
-    {
-        const uint32_t fn = ps2::mem::read32(ctx, vt + 32u);
-        ctx.gpr[4].s64[0] = static_cast<int64_t>(static_cast<int32_t>(font));
-        ctx.fpr[12] = std::bit_cast<uint32_t>(14.0f);
-        ctx.fpr[13] = std::bit_cast<uint32_t>(10.0f);
-        ctx.fpr[14] = std::bit_cast<uint32_t>(static_cast<float>(0x00FFFFFFu));
-        ps2::call_indirect(ctx, 0x00182F30u, fn);
-    }
-    {
-        const uint32_t fn = ps2::mem::read32(ctx, vt + 68u);
-        ctx.gpr[4].s64[0] = static_cast<int64_t>(static_cast<int32_t>(font));
-        ctx.gpr[5].s64[0] = 1;
-        ctx.gpr[6].s64[0] = 0;
-        ctx.gpr[7].s64[0] = -1;
-        ctx.gpr[8].s64[0] = 2;
-        ps2::call_indirect(ctx, 0x001830A4u, fn);
-    }
-    {
-        const uint32_t fn = ps2::mem::read32(ctx, vt + 68u);
-        ctx.gpr[4].s64[0] = static_cast<int64_t>(static_cast<int32_t>(font));
-        ctx.gpr[5].s64[0] = 1;
-        ctx.gpr[6].s64[0] = 0;
-        ctx.gpr[7].s64[0] = -1;
-        ctx.gpr[8].s64[0] = 0;
-        ps2::call_indirect(ctx, 0x001830C4u, fn);
-    }
-
-    std::memcpy(raw, saved, sizeof(saved));
-    return true;
 }
 
 uint32_t write_pool_string(ps2::CpuContext& ctx, uint32_t slot, const char* text) {
@@ -1068,83 +927,4 @@ EE_FUNC(sub_00182DB0) {
         }
     }
     ctx.gpr[31].u64[0] = saved_ra;
-}
-
-EE_FUNC(sub_00162170) {
-    const uint32_t caller_ra = ctx.gpr[31].u32[0];
-    __imp__sub_00162170(ctx);
-    const uint32_t font = ctx.gpr[2].u32[0];
-    if (font != 0u && !is_glow_font_caller(caller_ra)) {
-        if (std::find(g_live_fonts.begin(), g_live_fonts.end(), font) == g_live_fonts.end()) {
-            g_live_fonts.push_back(font);
-        }
-    }
-}
-
-EE_FUNC(sub_001464A0) {
-    const uint32_t font = ctx.gpr[4].u32[0];
-    if (font != 0u) {
-        g_live_fonts.erase(std::remove(g_live_fonts.begin(), g_live_fonts.end(), font), g_live_fonts.end());
-        if (g_fps_font == font) {
-            g_fps_font = 0u;
-            g_fps_font_score = INT32_MAX;
-        }
-    }
-    __imp__sub_001464A0(ctx);
-}
-
-EE_FUNC(sub_0014DB00) {
-    app::menu::SetNativeFpsCounter(true);
-    const uint64_t a0 = ctx.gpr[4].u64[0];
-    const uint64_t a1 = ctx.gpr[5].u64[0];
-    const uint64_t saved_ra = ctx.gpr[31].u64[0];
-
-    const bool show = !app::menu::Open() && app::menu::FpsCounterFlag() && *app::menu::FpsCounterFlag();
-    const uint32_t render = static_cast<uint32_t>(a0);
-    if (show && render != 0u && ps2::mem::read32(ctx, render + 0x10000u + 1380u) != 0u && !g_live_fonts.empty()) {
-        uint8_t* dst = rdram_ptr(ctx, kFpsStrAddr, 32u);
-        uint8_t* ref_dst = rdram_ptr(ctx, kFpsRefStrAddr, 16u);
-        if (dst && ref_dst) {
-            const int rounded = std::max(0, static_cast<int>(app::menu::CurrentFps() + 0.5));
-            std::snprintf(reinterpret_cast<char*>(dst), 32u, "FPS %d", rounded);
-            std::memcpy(ref_dst, "FPS 60", 7u);
-
-            uint32_t chosen = 0u;
-            int32_t chosen_h = 0, chosen_w = 0, chosen_score = INT32_MAX;
-
-            if (g_fps_font != 0u &&
-                std::find(g_live_fonts.begin(), g_live_fonts.end(), g_fps_font) != g_live_fonts.end()) {
-                int32_t h = 0, w = 0, sc = INT32_MAX;
-                if (measure_fps_font(ctx, g_fps_font, kFpsRefStrAddr, h, w, sc)) {
-                    chosen = g_fps_font;
-                    chosen_h = h;
-                    chosen_w = w;
-                    chosen_score = sc;
-                }
-            }
-
-            if (chosen == 0u || chosen_score >= 150) {
-                for (uint32_t f : g_live_fonts) {
-                    int32_t h = 0, w = 0, sc = INT32_MAX;
-                    if (measure_fps_font(ctx, f, kFpsRefStrAddr, h, w, sc) && sc < chosen_score) {
-                        chosen = f;
-                        chosen_h = h;
-                        chosen_w = w;
-                        chosen_score = sc;
-                    }
-                }
-                g_fps_font = chosen;
-                g_fps_font_score = chosen_score;
-            }
-
-            if (chosen != 0u) {
-                try_draw_fps_with_font(ctx, chosen, kFpsStrAddr, chosen_h, chosen_w);
-            }
-        }
-    }
-
-    ctx.gpr[4].u64[0] = a0;
-    ctx.gpr[5].u64[0] = a1;
-    ctx.gpr[31].u64[0] = saved_ra;
-    __imp__sub_0014DB00(ctx);
 }
