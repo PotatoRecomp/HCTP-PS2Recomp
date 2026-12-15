@@ -1,0 +1,52 @@
+# Extracted PS2 ISO / copyrighted game assets (never commit!)
+assets/
+*.iso
+*.ISO
+*.bin
+*.cue
+*.elf
+*.ELF
+*.irx
+*.IRX
+*.pac
+*.PAC
+*.bpe
+*.BPE
+
+# Generated recompiled source code
+generated/
+
+# Build directories
+build/
+out/
+.vs/
+.vscode/
+*.user
+*.suo
+*.zip
+*.pdb
+*.exe
+*.dll
+*.obj
+*.o
+
+# Runtime generated files
+imgui.ini
+*.log
+CrashDumps/
+logs/
+saves/
+memcards*/
+settings.toml
+mods/
+textures/
+
+# Android build
+android/.gradle/
+android/local.properties
+android/third_party/
+android/build/
+android/app/.cxx/
+android/app/build/
+*.apk
+*.aab
