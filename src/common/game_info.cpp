@@ -47,9 +47,7 @@ const app::GameInfo app::kGame = {
     .splash = L"splash",
     .missing = L"Put WWE SmackDown! Here Comes the Pain (.iso or SLUS_207.87) in the assets folder.",
     .images = {{"SLUS_207.87", "HCTP"}},
-    .options = {
-        {"fps_counter", app::menu::FpsCounterFlag(), nullptr},
-    },
+    .options = {},
     .load = app::keys::Load,
     .save = app::keys::Save,
     .init = Init,

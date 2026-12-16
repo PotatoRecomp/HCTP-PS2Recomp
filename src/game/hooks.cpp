@@ -56,7 +56,7 @@ constexpr const char* kRecompRowNames[kOptSubValueCount] = {
     "RENDER SCALE",
     "VERTICAL SYNC",
     "MAX FRAME RATE",
-    "FPS COUNTER",
+    "DEBUG OVERLAY",
     "PAUSE ON FOCUS",
     "RENDERER",
     "TEXTURE FILTER",
@@ -68,6 +68,7 @@ constexpr float kScaleValues[] = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f, 4.5f
 constexpr const char* kScaleLabels[] = {"1X", "1.5X", "2X", "2.5X", "3X", "3.5X", "4X", "4.5X", "5X", "6X"};
 constexpr uint32_t kScaleCount = static_cast<uint32_t>(sizeof(kScaleValues) / sizeof(kScaleValues[0]));
 constexpr const char* kOnOffLabels[] = {"ON", "OFF"};
+constexpr const char* kDebugOverlayLabels[] = {"OFF", "MINIMAL", "FULL"};
 constexpr uint32_t kFpsValues[] = {60u, 120u, 144u, 240u, app::kFpsCapRefresh, 0u};
 constexpr const char* kFpsLabels[] = {"60 FPS", "120 FPS", "144 FPS", "240 FPS", "REFRESH", "UNLIMITED"};
 constexpr app::Renderer kRendererValues[] = {app::Renderer::D3D12, app::Renderer::D3D11, app::Renderer::Vulkan};
@@ -81,13 +82,18 @@ bool g_recomp_title_override = false;
 std::vector<app::Mode> g_res_modes;
 std::vector<std::string> g_res_labels;
 std::vector<uint32_t> g_active_nowload;
+std::vector<uint32_t> g_active_warnings;
 thread_local int g_match_cam_depth = 0;
 thread_local bool g_cam_wrote_proj = false;
+thread_local float g_ui_shift_x = 0.0f;
+thread_local uint32_t g_active_hud = 0u;
+thread_local bool g_in_menubar = false;
 
 constexpr uint32_t kMainViewMatAddr = 0x00527C60u;
 constexpr uint32_t kMainProjMatAddr = 0x00527CA0u;
 constexpr uint32_t kMainVpMatAddr = 0x00527CE0u;
 constexpr uint32_t kGameCamPtrAddr = 0x00526E70u;
+constexpr uint32_t kGsCtxPtrAddr = 0x00524EB0u;
 
 uint8_t* rdram_ptr(ps2::CpuContext& ctx, uint32_t addr, uint32_t len);
 
@@ -166,6 +172,70 @@ void set_nowload_active(uint32_t obj, bool active) {
     app::SetForce43Aspect(!g_active_nowload.empty());
 }
 
+void set_warning_active(uint32_t obj, bool active) {
+    if (!obj) return;
+    auto it = std::find(g_active_warnings.begin(), g_active_warnings.end(), obj);
+    if (active) {
+        if (it == g_active_warnings.end()) g_active_warnings.push_back(obj);
+    } else if (it != g_active_warnings.end()) {
+        g_active_warnings.erase(it);
+    }
+}
+
+float ui_disp_width(ps2::CpuContext& ctx) {
+    float dw = 640.0f;
+    const uint32_t gs_ctx = ps2::mem::read32(ctx, kGsCtxPtrAddr);
+    if (gs_ctx) {
+        const uint32_t w = ps2::mem::read32(ctx, gs_ctx + 0x1058Cu);
+        if (w >= 256u && w <= 1024u) dw = static_cast<float>(w);
+    }
+    return dw;
+}
+
+float ui_edge_shift(ps2::CpuContext& ctx) {
+    if (!g_active_nowload.empty()) return 0.0f;
+    constexpr float kBaseAspect = 4.0f / 3.0f;
+    const float target_aspect = app::OutputAspect();
+    if (target_aspect <= kBaseAspect + 0.01f) return 0.0f;
+    const float k = kBaseAspect / target_aspect;
+    return (ui_disp_width(ctx) * 0.5f) * (1.0f / k - 1.0f);
+}
+
+float hud_sprite_shift(ps2::CpuContext& ctx, uint32_t spr) {
+    if (g_ui_shift_x != 0.0f) return g_ui_shift_x;
+    if (!g_active_hud || !spr) return 0.0f;
+    const float edge = ui_edge_shift(ctx);
+    if (edge == 0.0f) return 0.0f;
+
+    for (uint32_t slot = 0u; slot < 6u; ++slot) {
+        const uint32_t base = g_active_hud + 3080u + (75u + slot * 6u) * 4u;
+        for (uint32_t p = 0u; p < 6u; ++p) {
+            if (ps2::mem::read32(ctx, base + p * 4u) == spr) {
+                return ((slot & 1u) == 0u) ? -edge : edge;
+            }
+        }
+    }
+    for (uint32_t i = 0u; i < 5u; ++i) {
+        if (ps2::mem::read32(ctx, g_active_hud + 3320u + i * 4u) == spr) {
+            return edge;
+        }
+    }
+    for (uint32_t i = 0u; i < 2u; ++i) {
+        const float dir = (i == 0u) ? -edge : edge;
+        const uint32_t base = g_active_hud + 3740u + i * 16u;
+        if (ps2::mem::read32(ctx, base) == spr ||
+            ps2::mem::read32(ctx, base + 4u) == spr ||
+            ps2::mem::read32(ctx, base + 8u) == spr ||
+            ps2::mem::read32(ctx, base + 12u) == spr ||
+            ps2::mem::read32(ctx, g_active_hud + 17712u + i * 4u) == spr ||
+            g_active_hud + 5280u + (16u + i * 2u) * 256u == spr ||
+            g_active_hud + 5280u + (17u + i * 2u) * 256u == spr) {
+            return dir;
+        }
+    }
+    return 0.0f;
+}
+
 uint8_t* rdram_ptr(ps2::CpuContext& ctx, uint32_t addr, uint32_t len) {
     constexpr uint32_t kRdramSize = 32u * 1024u * 1024u;
     if (!ctx.rdram) return nullptr;
@@ -237,7 +307,7 @@ uint32_t recomp_choice_count(uint32_t row) {
         case 2u: return kScaleCount;
         case 3u: return 2u;
         case 4u: return 6u;
-        case 5u: return 2u;
+        case 5u: return 3u;
         case 6u: return 2u;
         case 7u: return 3u;
         case 8u: return 2u;
@@ -255,7 +325,7 @@ const char* recomp_choice_label(uint32_t row, uint32_t choice) {
         case 2u: return choice < kScaleCount ? kScaleLabels[choice] : "";
         case 3u: return choice < 2u ? kOnOffLabels[choice] : "";
         case 4u: return choice < 6u ? kFpsLabels[choice] : "";
-        case 5u: return choice < 2u ? kOnOffLabels[choice] : "";
+        case 5u: return choice < 3u ? kDebugOverlayLabels[choice] : "";
         case 6u: return choice < 2u ? kOnOffLabels[choice] : "";
         case 7u: return choice < 3u ? kRendererLabels[choice] : "";
         case 8u: return choice < 2u ? kFilterLabels[choice] : "";
@@ -297,10 +367,8 @@ uint32_t recomp_get_index(uint32_t row) {
             }
             return 0u;
         }
-        case 5u: {
-            bool* f = app::menu::FpsCounterFlag();
-            return (f && *f) ? 0u : 1u;
-        }
+        case 5u:
+            return std::min(s.debug_overlay, 2u);
         case 6u:
             return s.pause_on_focus_loss ? 0u : 1u;
         case 7u:
@@ -392,8 +460,8 @@ void recomp_apply_choice(ps2::CpuContext& ctx, uint32_t row, uint32_t choice) {
             }
             break;
         case 5u:
-            if (bool* f = app::menu::FpsCounterFlag()) {
-                *f = (choice == 0u);
+            if (choice < 3u) {
+                s.debug_overlay = choice;
                 app::Save();
             }
             break;
@@ -480,6 +548,184 @@ EE_FUNC(sub_002A32D0) {
 EE_FUNC(sub_002A3250) {
     set_nowload_active(ctx.gpr[4].u32[0], false);
     __imp__sub_002A3250(ctx);
+}
+
+EE_FUNC(sub_0014B500) {
+    const uint32_t spr = ctx.gpr[4].u32[0];
+    const uint32_t verts = ctx.gpr[5].u32[0];
+    const float shift = hud_sprite_shift(ctx, spr);
+    __imp__sub_0014B500(ctx);
+    if (verts == 0u) return;
+    if (shift != 0.0f) {
+        const float dx16 = shift * 16.0f;
+        for (uint32_t i = 0u; i < 4u; ++i) {
+            const uint32_t a = verts + i * 16u;
+            const float x = std::bit_cast<float>(ps2::mem::read32(ctx, a)) + dx16;
+            ps2::mem::write32(ctx, a, std::bit_cast<uint32_t>(x));
+        }
+        return;
+    }
+    if (g_in_menubar) {
+        const float edge = ui_edge_shift(ctx);
+        if (edge > 0.0f) {
+            const float dw = ui_disp_width(ctx);
+            float vx[4];
+            float minx = 1e9f;
+            float maxx = -1e9f;
+            for (uint32_t i = 0u; i < 4u; ++i) {
+                vx[i] = std::bit_cast<float>(ps2::mem::read32(ctx, verts + i * 16u)) / 16.0f;
+                minx = std::min(minx, vx[i]);
+                maxx = std::max(maxx, vx[i]);
+            }
+            const float span = maxx - minx;
+            if (span > 1.0f && span < dw * 0.9f) {
+                if (minx <= 4.0f && minx >= -16.0f && maxx < dw * 0.85f) {
+                    for (uint32_t i = 0u; i < 4u; ++i) {
+                        if (vx[i] <= minx + 1.0f) {
+                            ps2::mem::write32(ctx, verts + i * 16u, std::bit_cast<uint32_t>((vx[i] - edge) * 16.0f));
+                        }
+                    }
+                } else if (maxx >= dw - 4.0f && maxx <= dw + 16.0f && minx > dw * 0.15f) {
+                    for (uint32_t i = 0u; i < 4u; ++i) {
+                        if (vx[i] >= maxx - 1.0f) {
+                            ps2::mem::write32(ctx, verts + i * 16u, std::bit_cast<uint32_t>((vx[i] + edge) * 16.0f));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+EE_FUNC(sub_0015E530) {
+    const uint32_t spr = ctx.gpr[4].u32[0];
+    const float shift = hud_sprite_shift(ctx, spr);
+    if (shift == 0.0f || spr == 0u) {
+        __imp__sub_0015E530(ctx);
+        return;
+    }
+    const float dx16 = shift * 16.0f;
+    const uint32_t orig_x0 = ps2::mem::read32(ctx, spr + 192u);
+    const uint32_t orig_x1 = ps2::mem::read32(ctx, spr + 208u);
+    ps2::mem::write32(ctx, spr + 192u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x0) + dx16));
+    ps2::mem::write32(ctx, spr + 208u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x1) + dx16));
+    __imp__sub_0015E530(ctx);
+    ps2::mem::write32(ctx, spr + 192u, orig_x0);
+    ps2::mem::write32(ctx, spr + 208u, orig_x1);
+}
+
+EE_FUNC(sub_0015F450) {
+    const uint32_t spr = ctx.gpr[4].u32[0];
+    const float shift = hud_sprite_shift(ctx, spr);
+    if (shift == 0.0f || spr == 0u) {
+        __imp__sub_0015F450(ctx);
+        return;
+    }
+    const float dx16 = shift * 16.0f;
+    const uint32_t orig_x0 = ps2::mem::read32(ctx, spr + 192u);
+    const uint32_t orig_x1 = ps2::mem::read32(ctx, spr + 208u);
+    ps2::mem::write32(ctx, spr + 192u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x0) + dx16));
+    ps2::mem::write32(ctx, spr + 208u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x1) + dx16));
+    __imp__sub_0015F450(ctx);
+    ps2::mem::write32(ctx, spr + 192u, orig_x0);
+    ps2::mem::write32(ctx, spr + 208u, orig_x1);
+}
+
+EE_FUNC(sub_0023C740) {
+    const uint32_t prev = g_active_hud;
+    g_active_hud = ctx.gpr[4].u32[0];
+    __imp__sub_0023C740(ctx);
+    g_active_hud = prev;
+}
+
+EE_FUNC(sub_0023CCE0) {
+    const uint32_t slot = ctx.gpr[5].u32[0];
+    const float prev = g_ui_shift_x;
+    const float edge = ui_edge_shift(ctx);
+    if (edge != 0.0f) {
+        g_ui_shift_x = ((slot & 1u) == 0u) ? -edge : edge;
+    }
+    __imp__sub_0023CCE0(ctx);
+    g_ui_shift_x = prev;
+}
+
+EE_FUNC(sub_0023D2B0) {
+    const uint32_t slot = ctx.gpr[5].u32[0];
+    const float prev = g_ui_shift_x;
+    const float edge = ui_edge_shift(ctx);
+    if (edge != 0.0f) {
+        g_ui_shift_x = ((slot & 1u) == 0u) ? -edge : edge;
+    }
+    __imp__sub_0023D2B0(ctx);
+    g_ui_shift_x = prev;
+}
+
+EE_FUNC(sub_00169200) {
+    const uint32_t obj = ctx.gpr[4].u32[0];
+    __imp__sub_00169200(ctx);
+    set_warning_active(obj, true);
+}
+
+EE_FUNC(sub_0016AA30) {
+    const uint32_t obj = ctx.gpr[4].u32[0];
+    __imp__sub_0016AA30(ctx);
+    set_warning_active(obj, true);
+}
+
+EE_FUNC(sub_001690E0) {
+    set_warning_active(ctx.gpr[4].u32[0], false);
+    __imp__sub_001690E0(ctx);
+}
+
+EE_FUNC(sub_00196E20) {
+    const uint32_t obj = ctx.gpr[4].u32[0];
+    const bool prev_mb = g_in_menubar;
+    if (obj) {
+        const uint32_t vt = ps2::mem::read32(ctx, obj);
+        if (vt == 0x0047D620u || vt == 0x0047D5E0u || vt == 0x0047D5A0u) {
+            g_in_menubar = true;
+        }
+    }
+    float shift = 0.0f;
+    if (obj && !g_active_warnings.empty()) {
+        for (uint32_t w : g_active_warnings) {
+            if (obj == ps2::mem::read32(ctx, w + 40u) || obj == ps2::mem::read32(ctx, w + 44u)) {
+                shift = -ui_edge_shift(ctx);
+                break;
+            }
+        }
+    }
+    if (shift == 0.0f) {
+        __imp__sub_00196E20(ctx);
+        g_in_menubar = prev_mb;
+        return;
+    }
+    const float prev = g_ui_shift_x;
+    g_ui_shift_x = shift;
+    __imp__sub_00196E20(ctx);
+    g_ui_shift_x = prev;
+    g_in_menubar = prev_mb;
+}
+
+EE_FUNC(sub_00163420) {
+    const uint32_t obj = ctx.gpr[4].u32[0];
+    float shift = 0.0f;
+    if (obj && !g_active_warnings.empty()) {
+        for (uint32_t w : g_active_warnings) {
+            if (obj == ps2::mem::read32(ctx, w + 108u)) {
+                shift = -ui_edge_shift(ctx);
+                break;
+            }
+        }
+    }
+    if (shift == 0.0f) {
+        __imp__sub_00163420(ctx);
+        return;
+    }
+    const float prev = g_ui_shift_x;
+    g_ui_shift_x = shift;
+    __imp__sub_00163420(ctx);
+    g_ui_shift_x = prev;
 }
 
 // CBpe::Expand
