@@ -142,7 +142,7 @@ EE_FUNC(sub_0014B500) {
                 maxx = std::max(maxx, vx[i]);
             }
             const float span = maxx - minx;
-            if (span > 1.0f && span < dw * 0.9f) {
+            if (span >= dw * 0.2f && span < dw * 0.9f) {
                 if (minx <= 4.0f && minx >= -16.0f && maxx < dw * 0.85f) {
                     for (uint32_t i = 0u; i < 4u; ++i) {
                         if (vx[i] <= minx + 1.0f) {
