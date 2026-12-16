@@ -12,6 +12,11 @@
 #include "app/menu.h"
 #include "cpu/ee_abi.h"
 #include "cpu/ee_ops.h"
+#include "game/camera.h"
+
+namespace hctp {
+float g_cam_fov = 1.0f;
+}
 
 #include <algorithm>
 #include <bit>
@@ -59,8 +64,9 @@ constexpr const char* kRecompRowNames[kOptSubValueCount] = {
 };
 
 constexpr const char* kDisplayModeLabels[] = {"FULLSCREEN", "BORDERLESS", "WINDOWED"};
-constexpr uint32_t kScaleValues[] = {1u, 2u, 3u, 4u};
-constexpr const char* kScaleLabels[] = {"1X", "2X", "3X", "4X"};
+constexpr float kScaleValues[] = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f, 4.5f, 5.0f, 6.0f};
+constexpr const char* kScaleLabels[] = {"1X", "1.5X", "2X", "2.5X", "3X", "3.5X", "4X", "4.5X", "5X", "6X"};
+constexpr uint32_t kScaleCount = static_cast<uint32_t>(sizeof(kScaleValues) / sizeof(kScaleValues[0]));
 constexpr const char* kOnOffLabels[] = {"ON", "OFF"};
 constexpr uint32_t kFpsValues[] = {60u, 120u, 144u, 240u, app::kFpsCapRefresh, 0u};
 constexpr const char* kFpsLabels[] = {"60 FPS", "120 FPS", "144 FPS", "240 FPS", "REFRESH", "UNLIMITED"};
@@ -74,6 +80,91 @@ bool g_creating_recomp_frame = false;
 bool g_recomp_title_override = false;
 std::vector<app::Mode> g_res_modes;
 std::vector<std::string> g_res_labels;
+std::vector<uint32_t> g_active_nowload;
+thread_local int g_match_cam_depth = 0;
+thread_local bool g_cam_wrote_proj = false;
+
+constexpr uint32_t kMainViewMatAddr = 0x00527C60u;
+constexpr uint32_t kMainProjMatAddr = 0x00527CA0u;
+constexpr uint32_t kMainVpMatAddr = 0x00527CE0u;
+constexpr uint32_t kGameCamPtrAddr = 0x00526E70u;
+
+uint8_t* rdram_ptr(ps2::CpuContext& ctx, uint32_t addr, uint32_t len);
+
+void mul_mat4(float out[16], const float a[16], const float b[16]) {
+    for (int col = 0; col < 4; ++col) {
+        const float b0 = b[col * 4 + 0];
+        const float b1 = b[col * 4 + 1];
+        const float b2 = b[col * 4 + 2];
+        const float b3 = b[col * 4 + 3];
+        for (int row = 0; row < 4; ++row) {
+            out[col * 4 + row] = a[0 + row] * b0 + a[4 + row] * b1 + a[8 + row] * b2 + a[12 + row] * b3;
+        }
+    }
+}
+
+void finalize_match_camera(ps2::CpuContext& ctx, bool allow_custom) {
+    if (!g_cam_wrote_proj) return;
+
+    uint8_t* proj_ptr = rdram_ptr(ctx, kMainProjMatAddr, 64u);
+    uint8_t* view_ptr = rdram_ptr(ctx, kMainViewMatAddr, 64u);
+    if (!proj_ptr || !view_ptr) return;
+
+    constexpr float kBaseAspect = 4.0f / 3.0f;
+    const float target_aspect = app::OutputAspect();
+    const float aspect_scale = (target_aspect > kBaseAspect + 0.01f) ? (kBaseAspect / target_aspect) : 1.0f;
+    const float fov = allow_custom ? std::clamp(hctp::g_cam_fov, 0.75f, 1.40f) : 1.0f;
+    const float sx = aspect_scale / fov;
+    const float sy = 1.0f / fov;
+    if (std::fabs(sx - 1.0f) <= 1e-4f && std::fabs(sy - 1.0f) <= 1e-4f) return;
+
+    float m00 = 0.0f, m11 = 0.0f;
+    std::memcpy(&m00, proj_ptr, sizeof(float));
+    std::memcpy(&m11, proj_ptr + 20u, sizeof(float));
+    m00 *= sx;
+    m11 *= sy;
+    std::memcpy(proj_ptr, &m00, sizeof(float));
+    std::memcpy(proj_ptr + 20u, &m11, sizeof(float));
+
+    const uint32_t cam_ptr = ps2::mem::read32(ctx, kGameCamPtrAddr);
+    if (cam_ptr) {
+        if (uint8_t* dst = rdram_ptr(ctx, cam_ptr + 160u, 64u)) {
+            std::memcpy(dst, proj_ptr, 64u);
+        }
+    }
+
+    if (uint8_t* vp_ptr = rdram_ptr(ctx, kMainVpMatAddr, 64u)) {
+        float proj[16], view[16], vp[16];
+        std::memcpy(proj, proj_ptr, 64u);
+        std::memcpy(view, view_ptr, 64u);
+        mul_mat4(vp, proj, view);
+        std::memcpy(vp_ptr, vp, 64u);
+    }
+}
+
+void run_match_camera(ps2::CpuContext& ctx, void (*orig)(ps2::CpuContext&), bool allow_custom) {
+    const bool outer = (g_match_cam_depth == 0);
+    if (outer) {
+        g_cam_wrote_proj = false;
+    }
+    ++g_match_cam_depth;
+    orig(ctx);
+    --g_match_cam_depth;
+    if (outer) {
+        finalize_match_camera(ctx, allow_custom);
+    }
+}
+
+void set_nowload_active(uint32_t obj, bool active) {
+    if (!obj) return;
+    auto it = std::find(g_active_nowload.begin(), g_active_nowload.end(), obj);
+    if (active) {
+        if (it == g_active_nowload.end()) g_active_nowload.push_back(obj);
+    } else if (it != g_active_nowload.end()) {
+        g_active_nowload.erase(it);
+    }
+    app::SetForce43Aspect(!g_active_nowload.empty());
+}
 
 uint8_t* rdram_ptr(ps2::CpuContext& ctx, uint32_t addr, uint32_t len) {
     constexpr uint32_t kRdramSize = 32u * 1024u * 1024u;
@@ -143,7 +234,7 @@ uint32_t recomp_choice_count(uint32_t row) {
         case 1u:
             if (g_res_modes.empty()) refresh_resolution_choices();
             return static_cast<uint32_t>(g_res_modes.size());
-        case 2u: return 4u;
+        case 2u: return kScaleCount;
         case 3u: return 2u;
         case 4u: return 6u;
         case 5u: return 2u;
@@ -161,7 +252,7 @@ const char* recomp_choice_label(uint32_t row, uint32_t choice) {
         case 1u:
             if (g_res_labels.empty()) refresh_resolution_choices();
             return choice < g_res_labels.size() ? g_res_labels[choice].c_str() : "";
-        case 2u: return choice < 4u ? kScaleLabels[choice] : "";
+        case 2u: return choice < kScaleCount ? kScaleLabels[choice] : "";
         case 3u: return choice < 2u ? kOnOffLabels[choice] : "";
         case 4u: return choice < 6u ? kFpsLabels[choice] : "";
         case 5u: return choice < 2u ? kOnOffLabels[choice] : "";
@@ -188,10 +279,9 @@ uint32_t recomp_get_index(uint32_t row) {
         }
         case 2u: {
             uint32_t best = 0u;
-            uint32_t best_d = UINT32_MAX;
-            for (uint32_t i = 0u; i < 4u; ++i) {
-                const uint32_t d = kScaleValues[i] > s.resolution_scale ? kScaleValues[i] - s.resolution_scale
-                                                                        : s.resolution_scale - kScaleValues[i];
+            float best_d = 1e9f;
+            for (uint32_t i = 0u; i < kScaleCount; ++i) {
+                const float d = std::fabs(kScaleValues[i] - s.resolution_scale);
                 if (d < best_d) {
                     best_d = d;
                     best = i;
@@ -286,7 +376,7 @@ void recomp_apply_choice(ps2::CpuContext& ctx, uint32_t row, uint32_t choice) {
             }
             break;
         case 2u:
-            if (choice < 4u) {
+            if (choice < kScaleCount) {
                 s.resolution_scale = kScaleValues[choice];
                 app::Save();
             }
@@ -338,6 +428,11 @@ void recomp_apply_choice(ps2::CpuContext& ctx, uint32_t row, uint32_t choice) {
 
 // sceVu0ViewScreenMatrix
 EE_FUNC(sub_00104080) {
+    if (g_match_cam_depth > 0 && ctx.gpr[4].u32[0] == kMainProjMatAddr) {
+        g_cam_wrote_proj = true;
+        __imp__sub_00104080(ctx);
+        return;
+    }
     constexpr float kBaseAspect = 4.0f / 3.0f;
     const float target_aspect = app::OutputAspect();
     if (target_aspect > kBaseAspect + 0.01f) {
@@ -346,6 +441,45 @@ EE_FUNC(sub_00104080) {
         ctx.fpr[13] = std::bit_cast<uint32_t>(ax);
     }
     __imp__sub_00104080(ctx);
+}
+
+EE_FUNC(sub_002046D0) {
+    run_match_camera(ctx, __imp__sub_002046D0, true);
+}
+
+EE_FUNC(sub_00205910) {
+    run_match_camera(ctx, __imp__sub_00205910, true);
+}
+
+EE_FUNC(sub_00206870) {
+    run_match_camera(ctx, __imp__sub_00206870, true);
+}
+
+EE_FUNC(sub_00207B90) {
+    const uint32_t obj = ctx.gpr[4].u32[0];
+    const bool allow_custom = obj && ps2::mem::read32(ctx, obj + 476u) <= 1u;
+    run_match_camera(ctx, __imp__sub_00207B90, allow_custom);
+}
+
+EE_FUNC(sub_002A34E0) {
+    set_nowload_active(ctx.gpr[4].u32[0], true);
+    __imp__sub_002A34E0(ctx);
+}
+
+EE_FUNC(sub_002A32D0) {
+    const uint32_t obj = ctx.gpr[4].u32[0];
+    if (obj && ps2::mem::read32(ctx, obj + 4u) <= 4u) {
+        set_nowload_active(obj, true);
+    }
+    __imp__sub_002A32D0(ctx);
+    if (obj) {
+        set_nowload_active(obj, ps2::mem::read32(ctx, obj + 4u) <= 4u);
+    }
+}
+
+EE_FUNC(sub_002A3250) {
+    set_nowload_active(ctx.gpr[4].u32[0], false);
+    __imp__sub_002A3250(ctx);
 }
 
 // CBpe::Expand
@@ -504,8 +638,8 @@ EE_FUNC(sub_0012FD60) {
         const uint32_t rel = str_id - kOptStrIdValBase;
         const uint32_t row = rel / 16u;
         const uint32_t choice = rel % 16u;
-        if (choice < 8u) {
-            if (const uint32_t addr = write_pool_string(ctx, 16u + row * 8u + choice, recomp_choice_label(row, choice))) {
+        if (choice < 12u) {
+            if (const uint32_t addr = write_pool_string(ctx, 16u + row * 12u + choice, recomp_choice_label(row, choice))) {
                 ctx.gpr[2].s64[0] = static_cast<int64_t>(static_cast<int32_t>(addr));
                 return;
             }

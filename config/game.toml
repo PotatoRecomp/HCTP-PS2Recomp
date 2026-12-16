@@ -637,3 +637,141 @@ sce_file_get_media_type__Fv                  = 0x00146880
 sce_file_get_size__Fi                        = 0x00146B40
 sce_file_open__FPCci                         = 0x00146990
 sce_file_read__FiPvUi                        = 0x00146A90
+
+
+[[vu1_program]]
+hash = "0xd97ac4a5ab0b7f11"
+entry = 0x3010
+elf = 0x0044EC28
+base = 0x2A90
+size = 0x0590
+# 176 instructions, JR/JALR, 19679907 runs
+
+[[vu1_program]]
+hash = "0xde0edc6452f8fe42"
+entry = 0x2E30
+elf = 0x00452758
+base = 0x2AB0
+size = 0x05B0
+# 130 instructions, 12913350 runs
+
+[[vu1_program]]
+hash = "0x4aba174cbbe32b97"
+entry = 0x0FA0
+elf = 0x0044D430
+base = 0x0FA0
+size = 0x02E0
+# 92 instructions, 2443451 runs
+
+[[vu1_program]]
+hash = "0x0aafbab29c07b973"
+entry = 0x2A00
+elf = 0x00409988
+base = 0x2A00
+size = 0x0018
+# 3 instructions, 2325927 runs
+
+[[vu1_program]]
+hash = "0x83175998e4c9b10c"
+entry = 0x2A18
+elf = 0x0044EBB0
+base = 0x2A18
+size = 0x05F8
+# 189 instructions, JR/JALR, 2325926 runs
+
+[[vu1_program]]
+hash = "0x4a0f04f2032f52a0"
+entry = 0x0AA0
+elf = 0x0044D020
+base = 0x0AA0
+size = 0x0408
+# 129 instructions, 1678206 runs
+
+[[vu1_program]]
+hash = "0x1bf62ac369411bfb"
+entry = 0x0000
+elf = 0x0044C6E8
+base = 0x0000
+size = 0x0060
+# 12 instructions, 1223809 runs
+
+[[vu1_program]]
+hash = "0x5dd7b97dc4824052"
+entry = 0x05A0
+elf = 0x0044CB78
+base = 0x05A0
+size = 0x04A0
+# 148 instructions, 1074127 runs
+
+[[vu1_program]]
+hash = "0x1253b6876e55c028"
+entry = 0x2A00
+elf = 0x004526A8
+base = 0x2A00
+size = 0x0010
+# 2 instructions, 736369 runs
+
+[[vu1_program]]
+hash = "0x6d2fe6db2f6290c2"
+entry = 0x2A10
+elf = 0x004526B8
+base = 0x2A10
+size = 0x0650
+# 148 instructions, 736369 runs
+
+[[vu1_program]]
+hash = "0x20684d5161222f15"
+entry = 0x3D80
+elf = 0x0044F958
+base = 0x37E0
+size = 0x05B0
+# 180 instructions, JR/JALR, 707788 runs
+
+[[vu1_program]]
+hash = "0x86ae506905bd2cb7"
+entry = 0x00A0
+elf = 0x0044C750
+base = 0x00A0
+size = 0x0420
+# 132 instructions, 304665 runs
+
+[[vu1_program]]
+hash = "0x22b210c43d2e9d4e"
+entry = 0x2800
+elf = 0x0044E9E0
+base = 0x2800
+size = 0x0110
+# 34 instructions, 290042 runs
+
+[[vu1_program]]
+hash = "0x9207484495ba7d60"
+entry = 0x2A00
+elf = 0x004523C8
+base = 0x2A00
+size = 0x02B8
+# 87 instructions, 169867 runs
+
+[[vu1_program]]
+hash = "0x3b793ab286efca87"
+entry = 0x3740
+elf = 0x00409988
+base = 0x3740
+size = 0x0018
+# 3 instructions, 25781 runs
+
+[[vu1_program]]
+hash = "0x86deb7c9febc9f5b"
+entry = 0x3758
+elf = 0x0044F8D0
+base = 0x3758
+size = 0x0628
+# 195 instructions, JR/JALR, 25781 runs
+
+[[vu1_program]]
+hash = "0x500a767de2631725"
+entry = 0x2A00
+elf = 0x00452028
+base = 0x2A00
+size = 0x0370
+# 110 instructions, 266 runs
+

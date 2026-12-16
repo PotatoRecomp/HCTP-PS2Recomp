@@ -1,6 +1,7 @@
 #include "app/app.h"
 #include "app/keys.h"
 #include "app/menu.h"
+#include "game/camera.h"
 
 namespace {
 
@@ -60,4 +61,8 @@ const app::GameInfo app::kGame = {
     .rumble = nullptr,
     .compiler_colours = &kHctpCompilerColours,
     .widescreen_2d = true,
+    .storage_folder = "HCTP",
+    .sliders = {
+        {"camera_fov", "Camera FOV", "CAMERA", &hctp::g_cam_fov, 1.0f, 0.75f, 1.40f, 0.05f, true},
+    },
 };

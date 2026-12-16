@@ -32,9 +32,18 @@ def gameTitle = readGameInfoField("short_title")
         ?: readGameInfoField("name")
         ?: "PS2Recomp"
 def gameTitleRes = escapeAndroidString(gameTitle)
+def storageFolderRaw = (readGameInfoField("storage_folder")
+        ?: readGameInfoField("name")
+        ?: readGameInfoField("short_title")
+        ?: "PS2Recomp").trim()
+if (storageFolderRaw.isEmpty()) {
+    storageFolderRaw = "PS2Recomp"
+}
+def storageFolderRes = escapeAndroidString(storageFolderRaw)
 def gameIdRaw = (readGameInfoField("log") ?: readGameInfoField("name") ?: "game")
         .toLowerCase(Locale.ROOT)
-        .replaceAll(/[^a-z0-9_]/, "")
+        .findAll { c -> (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' }
+        .join("")
 if (gameIdRaw.isEmpty() || Character.isDigit(gameIdRaw.charAt(0))) {
     gameIdRaw = "g" + gameIdRaw
 }
@@ -67,6 +76,7 @@ android {
         versionCode 1
         versionName "0.1.0"
         resValue "string", "app_name", gameTitleRes
+        resValue "string", "storage_folder", storageFolderRes
 
         ndk {
             abiFilters "arm64-v8a"
