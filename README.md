@@ -18,21 +18,28 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 - Recomp settings can be adjusted at any time through the Settings overlay, which is opened with <kbd>F10</kbd> by default, or in `settings.toml` beside the exe.
 
 ### Android
-- Install the built APK (`app-release.apk`).
-- Copy your NTSC-U game `.iso` (or `SLUS_207.87`) into `/sdcard/Android/data/com.ps2recomp.hctp/files/assets/`.
-- Launch the app. Open the in-game menu via the top-center menu button to configure graphics, audio, and touch controls.
+- Install the built APK (`app-release.apk`) and grant **All Files Access** on first launch.
+- Place your NTSC-U game `.iso` directly inside `/storage/emulated/0/HCTP/` (e.g. `/storage/emulated/0/HCTP/WWE SmackDown! Here Comes the Pain.iso`).
+- Launch the app. Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, game options, audio, and touch controls.
 
 ## Features
 
 ### Display
 - **Display Mode** - Switch between Fullscreen, Borderless, and Windowed on Windows.
-- **Widescreen Support** - Automatic Hor+ widescreen for 16:9 and ultrawide displays with 2D UI aspect-ratio correction and 4:3 preservation for FMVs.
-- **Resolution Scale** - Renders the game up to 4x internal PS2 resolution.
-- **V-Sync & Frame Rate Cap** - Toggle V-Sync, configure the FPS cap, and display an on-screen FPS counter.
+- **Widescreen Support** - Automatic Hor+ widescreen for 16:9 and ultrawide displays with 2D UI edge anchoring, and 4:3 preservation for FMVs and `NOW LOADING` screens.
+- **Resolution Scale** - Renders the game from `1x` to `6x` internal PS2 resolution (`0.5x` steps).
+- **V-Sync, Frame Skip & Frame Rate Cap** - Toggle V-Sync (default `Off` on Android), `Off`/`Auto` frame skip, and configurable FPS cap.
+- **Debug Overlay** - `Off`, `Minimal` (FPS/VPS/Speed bar), or `Full` (frametime graph, VRAM, primitives, EE/GS/VU/GPU breakdown, and device info).
 
 ### Graphics
-- **Multiple Backends** - Native Direct3D 12, Direct3D 11, and Vulkan hardware GS renderers (Vulkan on Android), with software renderer fallback.
-- **Texture Filtering & Anisotropic Filtering** - Configurable texture filtering and anisotropic filtering levels.
+- **Multiple Backends** - Native Direct3D 12, Direct3D 11, and Vulkan hardware GS renderers (Vulkan on Android) with seamless live renderer switching and software renderer fallback.
+- **Anti-Aliasing** - `Off`, `FXAA`, `SMAA`, `MSAA 2x`, `MSAA 4x`, `MSAA 2x + FXAA`, and `MSAA 4x + SMAA`.
+- **Scaling Filter (AMD FidelityFX)** - `Nearest`, `Bilinear`, `CAS` (Contrast Adaptive Sharpening), and `FSR 1` (EASU + RCAS).
+
+### Game Options
+- **Camera FOV** - Adjustable match camera field of view (`75%`–`140%`).
+- **Crowd (`ON / OFF`)** - Live toggle for 3D audience and crowd signboards across entrances and gameplay to boost performance on lower-end devices.
+- **In-Game Recomp Settings** - Integrated directly inside HCTP's native `OPTIONS` menu on both Windows and Android.
 
 ### Audio and Video
 - **Native Audio Mixing** - 48 kHz stereo mixer via XAudio2 (Windows) and SDL3 (Android) with software SPU2 ADPCM sound effects and CRI ADX music and commentary.
