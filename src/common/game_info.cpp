@@ -2,6 +2,7 @@
 #include "app/keys.h"
 #include "app/menu.h"
 #include "game/camera.h"
+#include "game/cheats.h"
 #include "game/crowd.h"
 
 namespace {
@@ -66,5 +67,14 @@ const app::GameInfo app::kGame = {
     },
     .toggles = {
         {"crowd", "Crowd", "GAME", &hctp::g_show_crowd, true},
+    },
+    .cheats = {
+        {"cheat_inf_finishers", "Infinite Finishers (P1)", "MATCH", &hctp::g_cheat_inf_finishers, false},
+        {"cheat_god_mode", "God Mode (P1)", "MATCH", &hctp::g_cheat_god_mode, false},
+        {"cheat_weak_opponents", "Weak Opponents", "MATCH", &hctp::g_cheat_weak_opponents, false},
+        {"cheat_auto_reversal", "Auto Reversal (P1)", "MATCH", &hctp::g_cheat_auto_reversal, false},
+        {"cheat_no_countout", "No Count-Out", "MATCH", &hctp::g_cheat_no_countout, false},
+        {"cheat_unlock_all", "Unlock Everything", "UNLOCK & SEASON", &hctp::g_cheat_unlock_all, false},
+        {"cheat_max_money_exp", "Max Season Money & EXP", "UNLOCK & SEASON", &hctp::g_cheat_max_money_exp, false},
     },
 };
