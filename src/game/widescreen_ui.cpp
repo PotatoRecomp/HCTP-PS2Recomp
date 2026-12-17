@@ -4,17 +4,27 @@
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <vector>
 
 namespace {
 
 constexpr uint32_t kGsCtxPtrAddr = 0x00524EB0u;
+constexpr uint32_t kHudCtrlVtable0 = 0x0047F040u;
+constexpr uint32_t kHudCtrlVtable1 = 0x0047F050u;
 
 std::vector<uint32_t> g_active_nowload;
 std::vector<uint32_t> g_active_warnings;
+uint32_t g_last_hud = 0u;
 thread_local float g_ui_shift_x = 0.0f;
 thread_local uint32_t g_active_hud = 0u;
 thread_local bool g_in_menubar = false;
+
+bool hud_ctrl_live(ps2::CpuContext& ctx, uint32_t hud) {
+    return hud != 0u &&
+           ps2::mem::read32(ctx, hud) == kHudCtrlVtable0 &&
+           ps2::mem::read32(ctx, hud + 32u) == kHudCtrlVtable1;
+}
 
 void set_nowload_active(uint32_t obj, bool active) {
     if (!obj) return;
@@ -58,7 +68,19 @@ float ui_edge_shift(ps2::CpuContext& ctx) {
 
 float hud_sprite_shift(ps2::CpuContext& ctx, uint32_t spr) {
     if (g_ui_shift_x != 0.0f) return g_ui_shift_x;
-    if (!g_active_hud || !spr) return 0.0f;
+    if (!spr) return 0.0f;
+    if (!g_active_hud) {
+        if (!hud_ctrl_live(ctx, g_last_hud)) return 0.0f;
+        const float edge = ui_edge_shift(ctx);
+        if (edge == 0.0f) return 0.0f;
+        for (uint32_t slot = 0u; slot < 6u; ++slot) {
+            if (ps2::mem::read32(ctx, g_last_hud + 3524u + slot * 36u) == spr ||
+                g_last_hud + 5280u + (10u + slot) * 256u == spr) {
+                return ((slot & 1u) == 0u) ? -edge : edge;
+            }
+        }
+        return 0.0f;
+    }
     const float edge = ui_edge_shift(ctx);
     if (edge == 0.0f) return 0.0f;
 
@@ -134,12 +156,50 @@ EE_FUNC(sub_0014B500) {
         if (edge > 0.0f) {
             const float dw = ui_disp_width(ctx);
             float vx[4];
+            float vy[4];
             float minx = 1e9f;
             float maxx = -1e9f;
             for (uint32_t i = 0u; i < 4u; ++i) {
                 vx[i] = std::bit_cast<float>(ps2::mem::read32(ctx, verts + i * 16u)) / 16.0f;
+                vy[i] = std::bit_cast<float>(ps2::mem::read32(ctx, verts + i * 16u + 4u)) / 16.0f;
                 minx = std::min(minx, vx[i]);
                 maxx = std::max(maxx, vx[i]);
+            }
+            float dx[3];
+            float dy[3];
+            float d2[3];
+            for (int j = 0; j < 3; ++j) {
+                dx[j] = vx[j + 1] - vx[0];
+                dy[j] = vy[j + 1] - vy[0];
+                d2[j] = dx[j] * dx[j] + dy[j] * dy[j];
+            }
+            int diag = 0;
+            if (d2[1] > d2[diag]) diag = 1;
+            if (d2[2] > d2[diag]) diag = 2;
+            int ea = (diag == 0) ? 1 : 0;
+            int eb = 3 - diag - ea;
+            if (d2[eb] > d2[ea]) std::swap(ea, eb);
+            const float len = std::sqrt(d2[ea]);
+            const float thick = std::sqrt(d2[eb]);
+            if (len >= 280.0f && thick > 1.0f && thick <= 48.0f && len >= thick * 8.0f &&
+                std::fabs(dx[ea]) > 0.5f && std::fabs(dy[ea]) > 0.5f) {
+                const float target_len = std::max(len, (dw + 2.0f * edge) * 1.4f);
+                const float scale = target_len / len;
+                if (scale > 1.01f) {
+                    const float ux = dx[ea] / len;
+                    const float uy = dy[ea] / len;
+                    const float cx = 0.25f * (vx[0] + vx[1] + vx[2] + vx[3]);
+                    const float cy = 0.25f * (vy[0] + vy[1] + vy[2] + vy[3]);
+                    for (uint32_t i = 0u; i < 4u; ++i) {
+                        const float rx = vx[i] - cx;
+                        const float ry = vy[i] - cy;
+                        const float proj = rx * ux + ry * uy;
+                        const float add = proj * (scale - 1.0f);
+                        ps2::mem::write32(ctx, verts + i * 16u, std::bit_cast<uint32_t>((vx[i] + ux * add) * 16.0f));
+                        ps2::mem::write32(ctx, verts + i * 16u + 4u, std::bit_cast<uint32_t>((vy[i] + uy * add) * 16.0f));
+                    }
+                    return;
+                }
             }
             const float span = maxx - minx;
             if (span >= dw * 0.2f && span < dw * 0.9f) {
@@ -198,6 +258,7 @@ EE_FUNC(sub_0015F450) {
 EE_FUNC(sub_0023C740) {
     const uint32_t prev = g_active_hud;
     g_active_hud = ctx.gpr[4].u32[0];
+    if (g_active_hud) g_last_hud = g_active_hud;
     __imp__sub_0023C740(ctx);
     g_active_hud = prev;
 }
@@ -256,6 +317,18 @@ EE_FUNC(sub_00196E20) {
             if (obj == ps2::mem::read32(ctx, w + 40u) || obj == ps2::mem::read32(ctx, w + 44u)) {
                 shift = -ui_edge_shift(ctx);
                 break;
+            }
+        }
+    }
+    if (shift == 0.0f && obj && hud_ctrl_live(ctx, g_last_hud)) {
+        const float edge = ui_edge_shift(ctx);
+        if (edge != 0.0f) {
+            for (uint32_t slot = 0u; slot < 6u; ++slot) {
+                if (obj == ps2::mem::read32(ctx, g_last_hud + 18020u + slot * 4u) ||
+                    obj == ps2::mem::read32(ctx, g_last_hud + 17948u + slot * 4u)) {
+                    shift = ((slot & 1u) == 0u) ? -edge : edge;
+                    break;
+                }
             }
         }
     }

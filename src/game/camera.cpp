@@ -98,9 +98,13 @@ EE_FUNC(sub_00104080) {
     constexpr float kBaseAspect = 4.0f / 3.0f;
     const float target_aspect = app::OutputAspect();
     if (target_aspect > kBaseAspect + 0.01f) {
+        const float k = kBaseAspect / target_aspect;
         float ax = std::bit_cast<float>(ctx.fpr[13]);
-        ax *= (kBaseAspect / target_aspect);
+        float cx = std::bit_cast<float>(ctx.fpr[15]);
+        ax *= k;
+        cx = 2048.0f + (cx - 2048.0f) * k;
         ctx.fpr[13] = std::bit_cast<uint32_t>(ax);
+        ctx.fpr[15] = std::bit_cast<uint32_t>(cx);
     }
     __imp__sub_00104080(ctx);
 }
