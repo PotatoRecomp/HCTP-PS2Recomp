@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">WWE SmackDown! Here Comes the Pain</string>
+    <string name="splash_body">Unofficial native port by Hikki (PotatoRecomp).\nThis project is free. Download only from our official GitHub and avoid unofficial sites or re-uploads.</string>
+    <string name="splash_github">GITHUB</string>
+    <string name="splash_donate">DONATE</string>
+    <string name="splash_continue">CONTINUE</string>
+
+    <string name="update_available">UPDATE AVAILABLE</string>
+    <string name="update_download">DOWNLOAD</string>
+    <string name="update_later">LATER</string>
+
+    <string name="tab_games">Games</string>
+    <string name="tab_cheats">Cheats</string>
+    <string name="tab_mods">Mods</string>
+
+    <string name="opt_camera_fov">Camera FOV</string>
+    <string name="opt_crowd">Crowd</string>
+    <string name="opt_camera_flash">Camera Flash</string>
+    <string name="opt_reset_game">Reset Game Options</string>
+    <string name="btn_reset">RESET</string>
+    <string name="opt_disable_all">Disable All</string>
+
+    <string name="mods_empty">No mod packs installed in textures/packs/</string>
+    <string name="mods_wrong_game">Wrong game</string>
+    <string name="mods_replace_select">Replace: Select Wrestler ▾</string>
+    <string name="mods_replace_target">Replace: %1$s ▾</string>
+    <string name="mods_picker_title">Replace Wrestler — %1$s</string>
+    <string name="mods_picker_none">None (Disabled)</string>
+    <string name="mods_picker_cancel">Cancel</string>
+</resources>

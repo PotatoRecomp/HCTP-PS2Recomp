@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">WWE SmackDown! Here Comes the Pain</string>
+    <string name="splash_body">Port native tidak resmi dari Hikki (PotatoRecomp).\nProyek ini gratis. Unduh hanya dari GitHub resmi dan hindari situs tidak resmi atau re-upload.</string>
+    <string name="splash_github">GITHUB</string>
+    <string name="splash_donate">DONASI</string>
+    <string name="splash_continue">LANJUT</string>
+
+    <string name="update_available">UPDATE TERSEDIA</string>
+    <string name="update_download">UNDUH</string>
+    <string name="update_later">NANTI</string>
+
+    <string name="tab_games">Game</string>
+    <string name="tab_cheats">Cheat</string>
+    <string name="tab_mods">Mod</string>
+
+    <string name="opt_camera_fov">FOV Kamera</string>
+    <string name="opt_crowd">Penonton</string>
+    <string name="opt_camera_flash">Kilatan Kamera</string>
+    <string name="opt_reset_game">Reset Opsi Game</string>
+    <string name="btn_reset">RESET</string>
+    <string name="opt_disable_all">Matikan Semua</string>
+
+    <string name="mods_empty">Belum ada mod terpasang di textures/packs/</string>
+    <string name="mods_wrong_game">Game tidak cocok</string>
+    <string name="mods_replace_select">Ganti: Pilih Pegulat ▾</string>
+    <string name="mods_replace_target">Ganti: %1$s ▾</string>
+    <string name="mods_picker_title">Ganti Pegulat — %1$s</string>
+    <string name="mods_picker_none">Tidak Ada (Nonaktif)</string>
+    <string name="mods_picker_cancel">Batal</string>
+</resources>

@@ -4,8 +4,8 @@ An unofficial native PC (Windows x64) and Android (ARM64) port of the PlayStatio
 
 This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp/PS2-ELFRecomp) SDK.
 
-> [!WARNING]
-> **Work in Progress (WIP)**: This project is still under active development. Gameplay, menus, FMVs, audio, and saves are functional, but graphical glitches, missing GS/SPU2 edge cases, and platform-specific bugs may still occur.
+> [!IMPORTANT]
+> This project is under active development. Gameplay, menus, FMVs, audio, and saves are functional, though minor graphical glitches, GS/SPU2 edge cases, and platform-specific bugs may still occur.
 
 > [!NOTE]
 > This project does not include any game assets. You must provide the files from your own legally acquired NTSC-U copy of the game (`.iso`, `.chd`, or `SLUS_207.87`) to install or build.
@@ -18,9 +18,9 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 - Recomp settings can be adjusted at any time through the Settings overlay, which is opened with <kbd>F10</kbd> by default, or in `settings.toml` beside the exe.
 
 ### Android
-- Install the built APK (`app-release.apk`) and grant **All Files Access** on first launch.
+- Install the APK (`HCTP-Android.apk`) and grant **All Files Access** on first launch.
 - Place your NTSC-U game `.iso` or `.chd` directly inside `/storage/emulated/0/HCTP/` (e.g. `/storage/emulated/0/HCTP/WWE SmackDown! Here Comes the Pain.chd`).
-- Launch the app (`org.potatorecomp.hctp`). Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, game options, mods, shaders, audio, and touch controls.
+- Launch the app (`org.potatorecomp.hctp`). Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, controls, audio, game options, cheats, mods, shaders, and system/language settings.
 
 ## Features
 
@@ -61,6 +61,8 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 
 ### General
 - **Persistent Saves** - Memory card saves automatically to `memcards/mc0/`.
+- **Language (Android)** - English and Indonesian UI localization (`Auto`, `English`, `Indonesia`) selectable from the **System** tab.
+- **Update Notice (Android)** - Optional non-blocking check against `update.json` when online.
 - **Pause On Focus Loss** - Pauses the game and audio when the window loses focus.
 - **Boot Splash** - Place a `splash.png` (or `.bmp`) beside `HCTP.exe` to display a custom splash screen at launch.
 - **Diagnostics** - Press <kbd>F3</kbd> on Windows to write a diagnostic snapshot to `logs/hctp.log`.
