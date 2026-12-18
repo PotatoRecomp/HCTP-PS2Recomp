@@ -1,18 +1,74 @@
 #include "common/hctp_menu.h"
 
-#if !defined(__ANDROID__)
+#include "game/camera.h"
+#include "game/crowd.h"
+#include "game/flash.h"
 
+#include <toml++/toml.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+#if !defined(__ANDROID__)
 #include "app/menu.h"
 #include "game/cheats.h"
 #include "game/mod_packs.h"
 #include "game/roster_table.h"
 
 #include <string>
+#endif
 
 namespace hctp {
 
+void LoadGameOptions(const void* toml_table) {
+    if (!toml_table) return;
+    const auto& t = *static_cast<const toml::table*>(toml_table);
+    const double fov = t["camera_fov"].value_or(static_cast<double>(g_cam_fov));
+    g_cam_fov = std::clamp(static_cast<float>(fov), 0.75f, 1.40f);
+    g_show_crowd = t["crowd"].value_or(true);
+    g_camera_flash = t["camera_flash"].value_or(true);
+}
+
+void SaveGameOptions(void* toml_table) {
+    if (!toml_table) return;
+    auto& t = *static_cast<toml::table*>(toml_table);
+    t.insert_or_assign("camera_fov", static_cast<double>(g_cam_fov));
+    t.insert_or_assign("crowd", g_show_crowd);
+    t.insert_or_assign("camera_flash", g_camera_flash);
+}
+
+void ResetGameOptions() {
+    g_cam_fov = 1.0f;
+    g_show_crowd = true;
+    g_camera_flash = true;
+}
+
+#if !defined(__ANDROID__)
+
 void DrawHctpMenuRows() {
     using namespace app::menu;
+
+    Section("CAMERA");
+    {
+        int pct = std::clamp(static_cast<int>(std::lround(g_cam_fov * 100.0f)), 75, 140);
+        pct = 75 + static_cast<int>(std::lround(static_cast<float>(pct - 75) / 5.0f)) * 5;
+        std::string fov_text = std::to_string(pct) + "%";
+        if (int step = OptionRow("Camera FOV", fov_text.c_str())) {
+            pct = std::clamp(pct + step * 5, 75, 140);
+            g_cam_fov = static_cast<float>(pct) / 100.0f;
+            SaveNow();
+        }
+    }
+
+    Section("GAME");
+    if (OptionRow("Crowd", OnOff(g_show_crowd))) {
+        g_show_crowd = !g_show_crowd;
+        SaveNow();
+    }
+    if (OptionRow("Camera Flash", OnOff(g_camera_flash))) {
+        g_camera_flash = !g_camera_flash;
+        SaveNow();
+    }
 
     const auto packs = ListModPacks();
     if (!packs.empty()) {
@@ -82,12 +138,10 @@ void DrawHctpMenuRows() {
     }
 }
 
-}  // namespace hctp
-
 #else
 
-namespace hctp {
 void DrawHctpMenuRows() {}
-}  // namespace hctp
 
 #endif
+
+}  // namespace hctp

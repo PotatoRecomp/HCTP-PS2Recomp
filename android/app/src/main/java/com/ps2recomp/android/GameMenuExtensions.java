@@ -3,14 +3,22 @@ package com.ps2recomp.android;
 import android.app.AlertDialog;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 public final class GameMenuExtensions {
+
+    private static native float[] nativeGetGameOptions();
+    private static native void nativeSetCameraFov(float val, boolean save);
+    private static native void nativeSetCrowd(boolean val);
+    private static native void nativeSetCameraFlash(boolean val);
+    private static native void nativeResetGameOptions();
 
     private static native String[] nativeGetCheatLabels();
     private static native String[] nativeGetCheatSections();
@@ -27,7 +35,61 @@ public final class GameMenuExtensions {
     private static native String nativeInstallModPack(String path);
 
     public static List<SettingsMenu.ExtraTab> createTabs(SettingsMenu menu) {
-        return Arrays.asList(new CheatsTab(), new ModsTab(menu));
+        return Arrays.asList(new GameTab(), new CheatsTab(), new ModsTab(menu));
+    }
+
+    private static final class GameTab implements SettingsMenu.ExtraTab {
+        private float camFov = 1.0f;
+        private boolean showCrowd = true;
+        private boolean cameraFlash = true;
+
+        @Override
+        public String getTitle() {
+            return "Games";
+        }
+
+        @Override
+        public MenuIcons.Icon getIcon() {
+            return MenuIcons.Icon.SLIDERS;
+        }
+
+        @Override
+        public void sync() {
+            try {
+                float[] v = nativeGetGameOptions();
+                if (v != null && v.length >= 3) {
+                    camFov = Math.max(0.75f, Math.min(1.40f, v[0]));
+                    showCrowd = v[1] > 0.5f;
+                    cameraFlash = v[2] > 0.5f;
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public void buildContent(SettingsMenu menu) {
+            menu.addSliderRow("Camera FOV", camFov, 0.75f, 1.40f,
+                    val -> String.format(Locale.US, "%d%%", Math.round(val * 100f)),
+                    (val, commit) -> {
+                        float snapped = Math.round(val * 20f) / 20f;
+                        camFov = snapped;
+                        nativeSetCameraFov(snapped, commit);
+                    });
+            menu.addToggleRow("Crowd", showCrowd, v -> {
+                showCrowd = v;
+                nativeSetCrowd(v);
+                menu.rebuildContent();
+            });
+            menu.addToggleRow("Camera Flash", cameraFlash, v -> {
+                cameraFlash = v;
+                nativeSetCameraFlash(v);
+                menu.rebuildContent();
+            });
+            menu.addActionRow("Reset Game Options", "RESET", v -> {
+                nativeResetGameOptions();
+                sync();
+                menu.rebuildContent();
+            });
+        }
     }
 
     private static int parseIntSafe(String s) {
@@ -46,6 +108,11 @@ public final class GameMenuExtensions {
         @Override
         public String getTitle() {
             return "Cheats";
+        }
+
+        @Override
+        public MenuIcons.Icon getIcon() {
+            return MenuIcons.Icon.BOLT;
         }
 
         @Override
@@ -111,6 +178,11 @@ public final class GameMenuExtensions {
         }
 
         @Override
+        public MenuIcons.Icon getIcon() {
+            return MenuIcons.Icon.LAYERS;
+        }
+
+        @Override
         public void sync() {
             try {
                 String[] p = nativeGetModPacks();
@@ -130,7 +202,7 @@ public final class GameMenuExtensions {
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.setPadding(0, m.dp(6), 0, m.dp(10));
 
-            TextView installBtn = m.makeActionButton("INSTALL", true, v ->
+            View installBtn = m.makeIconActionButton(MenuIcons.Icon.DOWNLOAD, "INSTALL", true, v ->
                     activity.pickZipFile(new GameActivity.ZipPickCallback() {
                         @Override
                         public void onPicked(String tempFilePath) {
@@ -156,22 +228,22 @@ public final class GameMenuExtensions {
                             if (menu.isOpen()) menu.rebuildContent();
                         }
                     }));
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(m.dp(92), m.dp(32));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(m.dp(106), m.dp(34));
             ilp.rightMargin = m.dp(8);
             top.addView(installBtn, ilp);
 
-            TextView reloadBtn = m.makeActionButton("RELOAD", false, v -> {
+            View reloadBtn = m.makeIconActionButton(MenuIcons.Icon.REFRESH, "RELOAD", false, v -> {
                 m.reloadTexturesFromNative();
                 sync();
                 statusMsg = null;
                 m.rebuildContent();
             });
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(m.dp(84), m.dp(32));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(m.dp(100), m.dp(34));
             rlp.rightMargin = m.dp(8);
             top.addView(reloadBtn, rlp);
 
-            TextView snapBtn = m.makeActionButton("SNAPSHOT", false, v -> m.triggerTextureSnapshot());
-            top.addView(snapBtn, new LinearLayout.LayoutParams(m.dp(96), m.dp(32)));
+            View snapBtn = m.makeIconActionButton(MenuIcons.Icon.CAMERA, "SNAPSHOT", false, v -> m.triggerTextureSnapshot());
+            top.addView(snapBtn, new LinearLayout.LayoutParams(m.dp(116), m.dp(34)));
             contentBox.addView(top, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -252,7 +324,7 @@ public final class GameMenuExtensions {
 
                 if (packs.length > 1) {
                     final boolean canUp = pi > 0;
-                    TextView upBtn = m.makeActionButton("▲", false, v -> {
+                    View upBtn = m.makeIconButton(MenuIcons.Icon.CHEVRON_UP, false, v -> {
                         if (canUp && nativeMoveModPack(id, -1)) {
                             sync();
                             m.rebuildContent();
@@ -264,7 +336,7 @@ public final class GameMenuExtensions {
                     row.addView(upBtn, ulp);
 
                     final boolean canDown = pi + 1 < packs.length;
-                    TextView dnBtn = m.makeActionButton("▼", false, v -> {
+                    View dnBtn = m.makeIconButton(MenuIcons.Icon.CHEVRON_DOWN, false, v -> {
                         if (canDown && nativeMoveModPack(id, 1)) {
                             sync();
                             m.rebuildContent();
@@ -288,12 +360,12 @@ public final class GameMenuExtensions {
                 tlp.rightMargin = m.dp(6);
                 row.addView(togBtn, tlp);
 
-                row.addView(m.makeDangerButton("DEL", v -> {
+                row.addView(m.makeIconButton(MenuIcons.Icon.TRASH, true, v -> {
                     nativeDeleteModPack(id);
                     sync();
                     statusMsg = null;
                     m.rebuildContent();
-                }), new LinearLayout.LayoutParams(m.dp(46), m.dp(30)));
+                }), new LinearLayout.LayoutParams(m.dp(34), m.dp(30)));
             }
         }
 

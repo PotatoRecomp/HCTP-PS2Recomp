@@ -1,12 +1,17 @@
 #if defined(__ANDROID__)
 
 #include "app/app.h"
+#include "common/hctp_menu.h"
+#include "game/camera.h"
 #include "game/cheats.h"
+#include "game/crowd.h"
+#include "game/flash.h"
 #include "game/mod_packs.h"
 #include "game/roster_table.h"
 
 #include <jni.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -31,6 +36,40 @@ std::string ResolveTargetLabel(const std::string& tid) {
 }  // namespace
 
 extern "C" {
+
+JNIEXPORT jfloatArray JNICALL Java_com_ps2recomp_android_GameMenuExtensions_nativeGetGameOptions(JNIEnv* env, jclass) {
+    float vals[3] = {
+        hctp::g_cam_fov,
+        hctp::g_show_crowd ? 1.0f : 0.0f,
+        hctp::g_camera_flash ? 1.0f : 0.0f,
+    };
+    jfloatArray out = env->NewFloatArray(3);
+    env->SetFloatArrayRegion(out, 0, 3, vals);
+    return out;
+}
+
+JNIEXPORT void JNICALL Java_com_ps2recomp_android_GameMenuExtensions_nativeSetCameraFov(
+    JNIEnv*, jclass, jfloat val, jboolean save) {
+    hctp::g_cam_fov = std::clamp(static_cast<float>(val), 0.75f, 1.40f);
+    if (save == JNI_TRUE) app::Save();
+}
+
+JNIEXPORT void JNICALL Java_com_ps2recomp_android_GameMenuExtensions_nativeSetCrowd(
+    JNIEnv*, jclass, jboolean val) {
+    hctp::g_show_crowd = (val == JNI_TRUE);
+    app::Save();
+}
+
+JNIEXPORT void JNICALL Java_com_ps2recomp_android_GameMenuExtensions_nativeSetCameraFlash(
+    JNIEnv*, jclass, jboolean val) {
+    hctp::g_camera_flash = (val == JNI_TRUE);
+    app::Save();
+}
+
+JNIEXPORT void JNICALL Java_com_ps2recomp_android_GameMenuExtensions_nativeResetGameOptions(JNIEnv*, jclass) {
+    hctp::ResetGameOptions();
+    app::Save();
+}
 
 JNIEXPORT jobjectArray JNICALL Java_com_ps2recomp_android_GameMenuExtensions_nativeGetCheatLabels(JNIEnv* env, jclass) {
     const auto& cheats = hctp::AllCheats();

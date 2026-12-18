@@ -2,10 +2,7 @@
 #include "app/keys.h"
 #include "app/menu.h"
 #include "common/hctp_menu.h"
-#include "game/camera.h"
 #include "game/cheats.h"
-#include "game/crowd.h"
-#include "game/flash.h"
 #include "game/mod_packs.h"
 
 namespace {
@@ -33,14 +30,21 @@ void Init() {
 
 void LoadExtra(const void* toml_table) {
     app::keys::Load(toml_table);
+    hctp::LoadGameOptions(toml_table);
     hctp::LoadCheats(toml_table);
     hctp::LoadModSettings(toml_table);
 }
 
 void SaveExtra(void* toml_table) {
     app::keys::Save(toml_table);
+    hctp::SaveGameOptions(toml_table);
     hctp::SaveCheats(toml_table);
     hctp::SaveModSettings(toml_table);
+}
+
+void ResetExtra() {
+    hctp::ResetGameOptions();
+    hctp::ResetCheats();
 }
 
 constexpr app::CompilerColours kHctpCompilerColours = {
@@ -77,14 +81,7 @@ const app::GameInfo app::kGame = {
     .compiler_colours = &kHctpCompilerColours,
     .widescreen_2d = true,
     .storage_folder = "HCTP",
-    .sliders = {
-        {"camera_fov", "Camera FOV", "CAMERA", &hctp::g_cam_fov, 1.0f, 0.75f, 1.40f, 0.05f, true},
-    },
-    .toggles = {
-        {"crowd", "Crowd", "GAME", &hctp::g_show_crowd, true},
-        {"camera_flash", "Camera Flash", "GAME", &hctp::g_camera_flash, true},
-    },
     .menu_extra_rows = &hctp::DrawHctpMenuRows,
-    .reset_extra = &hctp::ResetCheats,
+    .reset_extra = &ResetExtra,
     .on_textures_reloaded = &hctp::RescanModPacks,
 };

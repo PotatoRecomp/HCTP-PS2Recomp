@@ -20,7 +20,7 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 ### Android
 - Install the built APK (`app-release.apk`) and grant **All Files Access** on first launch.
 - Place your NTSC-U game `.iso` or `.chd` directly inside `/storage/emulated/0/HCTP/` (e.g. `/storage/emulated/0/HCTP/WWE SmackDown! Here Comes the Pain.chd`).
-- Launch the app. Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, game options, mods, audio, and touch controls.
+- Launch the app (`org.potatorecomp.hctp`). Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, game options, mods, shaders, audio, and touch controls.
 
 ## Features
 
@@ -35,6 +35,7 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 - **Multiple Backends** - Native Direct3D 12, Direct3D 11, and Vulkan hardware GS renderers (Vulkan on Android) with seamless live renderer switching and software renderer fallback.
 - **Anti-Aliasing** - `Off`, `FXAA`, `SMAA`, `MSAA 2x`, `MSAA 4x`, `MSAA 2x + FXAA`, and `MSAA 4x + SMAA`.
 - **Scaling Filter (AMD FidelityFX)** - `Nearest`, `Bilinear`, `CAS` (Contrast Adaptive Sharpening), and `FSR 1` (EASU + RCAS).
+- **Modular Shader Packs (`shaders/`)** - Install and toggle external `.zip` shader packs from the **Shaders** tab (supports multi-pass `.spv` Vulkan and `.hlsl` D3D11/D3D12 fragment shaders with HDR `rgba16f` intermediate targets and PS2 3D depth buffer access, plus optional `[postfx]` and LUT presets). See [docs/SHADERS.md](docs/SHADERS.md).
 - **Custom Vulkan Drivers (Android)** - Install and switch custom AdrenoTools Vulkan driver `.zip` packages on Qualcomm Adreno devices.
 
 ### Game Options
@@ -49,7 +50,7 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 - **MPEG FMV Playback** - Full Sofdec MPEG-1/2 movie playback via runtime-loaded LGPL FFmpeg (Windows) and Ittiam `libmpeg2` (Android).
 
 ### Textures and Modding
-- **Unified `.zip` Mod Packs** - Install, toggle, prioritize, and manage `.zip` packs in `textures/packs/` from the **MODS** tab (supports HD `.png` textures, native PS2 `.pach`/`.pac` wrestler swaps, rigged/attached `.glb`/`.gltf`/`.vrm` 3D models with in-game Target Wrestler selection, and `mods/` disc overrides).
+- **Unified `.zip` Mod Packs** - Install, toggle, prioritize, and manage `.zip` packs in `textures/packs/` from the **Mods** tab (supports HD `.png` textures, native PS2 `.pach`/`.pac` wrestler swaps, rigged/attached `.glb`/`.gltf`/`.vrm` 3D models with in-game Target Wrestler selection, and `mods/` disc overrides). See [docs/MODS.md](docs/MODS.md).
 - **Loose Texture Replacement & Dumping** - Replaces textures from `textures/replacement/`, supports configurable `Max Texture Size`, and captures on-screen textures with automatic HCTP labels via **SNAPSHOT** to `textures/dumps/`.
 - **Loose-File Mods** - Place replacement game files in `mods/` beside `HCTP.exe` (or `/storage/emulated/0/HCTP/mods/` on Android) to override files inside the `.iso` / `.chd`.
 
