@@ -4,7 +4,9 @@
 #include "cpu/ee_ops.h"
 #include "game/camera.h"
 #include "game/crowd.h"
+#include "game/flash.h"
 #include "game/rdram.h"
+#include "gpu/texture_dumper.h"
 
 #include <algorithm>
 #include <bit>
@@ -35,6 +37,7 @@ enum class RowKind : uint8_t {
     DisplayMode,
     Resolution,
     Scale,
+    RenderPercent,
     Aspect,
     Filter,
     AntiAliasing,
@@ -43,8 +46,11 @@ enum class RowKind : uint8_t {
     FpsCap,
     DebugOverlay,
     Renderer,
+    CustomTextures,
+    MaxTextureSize,
     CameraFov,
     Crowd,
+    CameraFlash,
     Volume,
 };
 
@@ -55,32 +61,38 @@ struct RowDef {
 
 #if defined(__ANDROID__)
 constexpr RowDef kRecompRows[] = {
-    {RowKind::Scale,        "RENDER SCALE"},
-    {RowKind::Aspect,       "ASPECT RATIO"},
-    {RowKind::Filter,       "SCALING FILTER"},
-    {RowKind::AntiAliasing, "ANTI-ALIASING"},
-    {RowKind::Vsync,        "VERTICAL SYNC"},
-    {RowKind::FrameSkip,    "FRAME SKIP"},
-    {RowKind::DebugOverlay, "DEBUG OVERLAY"},
-    {RowKind::CameraFov,    "CAMERA FOV"},
-    {RowKind::Crowd,        "CROWD"},
-    {RowKind::Volume,       "MASTER VOLUME"},
+    {RowKind::RenderPercent,  "RENDER RESOLUTION"},
+    {RowKind::Aspect,         "ASPECT RATIO"},
+    {RowKind::Filter,         "SCALING FILTER"},
+    {RowKind::AntiAliasing,   "ANTI-ALIASING"},
+    {RowKind::Vsync,          "VERTICAL SYNC"},
+    {RowKind::FrameSkip,      "FRAME SKIP"},
+    {RowKind::DebugOverlay,   "DEBUG OVERLAY"},
+    {RowKind::CustomTextures, "CUSTOM TEXTURES"},
+    {RowKind::MaxTextureSize, "MAX TEXTURE SIZE"},
+    {RowKind::CameraFov,      "CAMERA FOV"},
+    {RowKind::Crowd,          "CROWD"},
+    {RowKind::CameraFlash,    "CAMERA FLASH"},
+    {RowKind::Volume,         "MASTER VOLUME"},
 };
 #else
 constexpr RowDef kRecompRows[] = {
-    {RowKind::DisplayMode,  "DISPLAY MODE"},
-    {RowKind::Resolution,   "RESOLUTION"},
-    {RowKind::Scale,        "RENDER SCALE"},
-    {RowKind::Aspect,       "ASPECT RATIO"},
-    {RowKind::Filter,       "SCALING FILTER"},
-    {RowKind::AntiAliasing, "ANTI-ALIASING"},
-    {RowKind::Vsync,        "VERTICAL SYNC"},
-    {RowKind::FrameSkip,    "FRAME SKIP"},
-    {RowKind::FpsCap,       "MAX FRAME RATE"},
-    {RowKind::DebugOverlay, "DEBUG OVERLAY"},
-    {RowKind::Renderer,     "RENDERER"},
-    {RowKind::CameraFov,    "CAMERA FOV"},
-    {RowKind::Crowd,        "CROWD"},
+    {RowKind::DisplayMode,    "DISPLAY MODE"},
+    {RowKind::Resolution,     "RESOLUTION"},
+    {RowKind::Scale,          "RENDER SCALE"},
+    {RowKind::Aspect,         "ASPECT RATIO"},
+    {RowKind::Filter,         "SCALING FILTER"},
+    {RowKind::AntiAliasing,   "ANTI-ALIASING"},
+    {RowKind::Vsync,          "VERTICAL SYNC"},
+    {RowKind::FrameSkip,      "FRAME SKIP"},
+    {RowKind::FpsCap,         "MAX FRAME RATE"},
+    {RowKind::DebugOverlay,   "DEBUG OVERLAY"},
+    {RowKind::Renderer,       "RENDERER"},
+    {RowKind::CustomTextures, "CUSTOM TEXTURES"},
+    {RowKind::MaxTextureSize, "MAX TEXTURE SIZE"},
+    {RowKind::CameraFov,      "CAMERA FOV"},
+    {RowKind::Crowd,          "CROWD"},
+    {RowKind::CameraFlash,    "CAMERA FLASH"},
 };
 #endif
 
@@ -95,6 +107,12 @@ constexpr const char* kDisplayModeLabels[] = {"FULLSCREEN", "BORDERLESS", "WINDO
 constexpr float kScaleValues[] = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f, 4.5f, 5.0f, 6.0f};
 constexpr const char* kScaleLabels[] = {"1X", "1.5X", "2X", "2.5X", "3X", "3.5X", "4X", "4.5X", "5X", "6X"};
 constexpr uint32_t kScaleCount = static_cast<uint32_t>(sizeof(kScaleValues) / sizeof(kScaleValues[0]));
+constexpr uint32_t kRenderPctValues[] = {35u, 50u, 60u, 70u, 75u, 80u, 90u, 100u, 125u, 150u};
+constexpr const char* kRenderPctLabels[] = {"35%", "50%", "60%", "70%", "75%", "80%", "90%", "100%", "125%", "150%"};
+constexpr uint32_t kRenderPctCount = static_cast<uint32_t>(sizeof(kRenderPctValues) / sizeof(kRenderPctValues[0]));
+constexpr uint32_t kMaxTexValues[] = {0u, 1024u, 512u};
+constexpr const char* kMaxTexLabels[] = {"FULL", "1024", "512"};
+constexpr uint32_t kMaxTexCount = static_cast<uint32_t>(sizeof(kMaxTexValues) / sizeof(kMaxTexValues[0]));
 constexpr const char* kAspectLabels[] = {"4:3", "16:9", "FULLSCREEN"};
 constexpr const char* kFilterLabels[] = {"NEAREST", "BILINEAR", "CAS", "FSR 1"};
 constexpr const char* kAaLabels[] = {"OFF", "FXAA", "SMAA", "MSAA 2X", "MSAA 4X", "MSAA 2X+FXAA", "MSAA 4X+SMAA"};
@@ -175,18 +193,22 @@ uint32_t recomp_choice_count(uint32_t row) {
         case RowKind::Resolution:
             if (g_res_modes.empty()) refresh_resolution_choices();
             return static_cast<uint32_t>(g_res_modes.size());
-        case RowKind::Scale:        return kScaleCount;
-        case RowKind::Aspect:       return 3u;
-        case RowKind::Filter:       return 4u;
-        case RowKind::AntiAliasing: return kAaCount;
-        case RowKind::Vsync:        return 2u;
-        case RowKind::FrameSkip:    return 2u;
-        case RowKind::FpsCap:       return 6u;
-        case RowKind::DebugOverlay: return 3u;
-        case RowKind::Renderer:     return 3u;
-        case RowKind::CameraFov:    return kFovCount;
-        case RowKind::Crowd:        return 2u;
-        case RowKind::Volume:       return 6u;
+        case RowKind::Scale:          return kScaleCount;
+        case RowKind::RenderPercent:  return kRenderPctCount;
+        case RowKind::Aspect:         return 3u;
+        case RowKind::Filter:         return 4u;
+        case RowKind::AntiAliasing:   return kAaCount;
+        case RowKind::Vsync:          return 2u;
+        case RowKind::FrameSkip:      return 2u;
+        case RowKind::FpsCap:         return 6u;
+        case RowKind::DebugOverlay:   return 3u;
+        case RowKind::Renderer:       return 3u;
+        case RowKind::CustomTextures: return 2u;
+        case RowKind::MaxTextureSize: return kMaxTexCount;
+        case RowKind::CameraFov:      return kFovCount;
+        case RowKind::Crowd:          return 2u;
+        case RowKind::CameraFlash:    return 2u;
+        case RowKind::Volume:         return 6u;
     }
     return 0u;
 }
@@ -198,18 +220,22 @@ const char* recomp_choice_label(uint32_t row, uint32_t choice) {
         case RowKind::Resolution:
             if (g_res_labels.empty()) refresh_resolution_choices();
             return choice < g_res_labels.size() ? g_res_labels[choice].c_str() : "";
-        case RowKind::Scale:        return choice < kScaleCount ? kScaleLabels[choice] : "";
-        case RowKind::Aspect:       return choice < 3u ? kAspectLabels[choice] : "";
-        case RowKind::Filter:       return choice < 4u ? kFilterLabels[choice] : "";
-        case RowKind::AntiAliasing: return choice < kAaCount ? kAaLabels[choice] : "";
-        case RowKind::Vsync:        return choice < 2u ? kOnOffLabels[choice] : "";
-        case RowKind::FrameSkip:    return choice < 2u ? kFrameSkipLabels[choice] : "";
-        case RowKind::FpsCap:       return choice < 6u ? kFpsLabels[choice] : "";
-        case RowKind::DebugOverlay: return choice < 3u ? kDebugOverlayLabels[choice] : "";
-        case RowKind::Renderer:     return choice < 3u ? kRendererLabels[choice] : "";
-        case RowKind::CameraFov:    return choice < kFovCount ? kFovLabels[choice] : "";
-        case RowKind::Crowd:        return choice < 2u ? kOnOffLabels[choice] : "";
-        case RowKind::Volume:       return choice < 6u ? kVolumeLabels[choice] : "";
+        case RowKind::Scale:          return choice < kScaleCount ? kScaleLabels[choice] : "";
+        case RowKind::RenderPercent:  return choice < kRenderPctCount ? kRenderPctLabels[choice] : "";
+        case RowKind::Aspect:         return choice < 3u ? kAspectLabels[choice] : "";
+        case RowKind::Filter:         return choice < 4u ? kFilterLabels[choice] : "";
+        case RowKind::AntiAliasing:   return choice < kAaCount ? kAaLabels[choice] : "";
+        case RowKind::Vsync:          return choice < 2u ? kOnOffLabels[choice] : "";
+        case RowKind::FrameSkip:      return choice < 2u ? kFrameSkipLabels[choice] : "";
+        case RowKind::FpsCap:         return choice < 6u ? kFpsLabels[choice] : "";
+        case RowKind::DebugOverlay:   return choice < 3u ? kDebugOverlayLabels[choice] : "";
+        case RowKind::Renderer:       return choice < 3u ? kRendererLabels[choice] : "";
+        case RowKind::CustomTextures: return choice < 2u ? kOnOffLabels[choice] : "";
+        case RowKind::MaxTextureSize: return choice < kMaxTexCount ? kMaxTexLabels[choice] : "";
+        case RowKind::CameraFov:      return choice < kFovCount ? kFovLabels[choice] : "";
+        case RowKind::Crowd:          return choice < 2u ? kOnOffLabels[choice] : "";
+        case RowKind::CameraFlash:    return choice < 2u ? kOnOffLabels[choice] : "";
+        case RowKind::Volume:         return choice < 6u ? kVolumeLabels[choice] : "";
     }
     return "";
 }
@@ -240,6 +266,18 @@ uint32_t recomp_get_index(uint32_t row) {
             }
             return best;
         }
+        case RowKind::RenderPercent: {
+            uint32_t best = 0u;
+            int best_d = 10000;
+            for (uint32_t i = 0u; i < kRenderPctCount; ++i) {
+                const int d = std::abs(static_cast<int>(kRenderPctValues[i]) - static_cast<int>(s.render_percent));
+                if (d < best_d) {
+                    best_d = d;
+                    best = i;
+                }
+            }
+            return best;
+        }
         case RowKind::Aspect:
             return std::min(s.aspect_mode, 2u);
         case RowKind::Filter:
@@ -263,6 +301,13 @@ uint32_t recomp_get_index(uint32_t row) {
                 if (kRendererValues[i] == s.renderer) return i;
             }
             return 0u;
+        case RowKind::CustomTextures:
+            return s.custom_textures ? 0u : 1u;
+        case RowKind::MaxTextureSize:
+            for (uint32_t i = 0u; i < kMaxTexCount; ++i) {
+                if (kMaxTexValues[i] == s.texture_max_size) return i;
+            }
+            return 0u;
         case RowKind::CameraFov: {
             uint32_t best = 0u;
             float best_d = 1e9f;
@@ -277,6 +322,8 @@ uint32_t recomp_get_index(uint32_t row) {
         }
         case RowKind::Crowd:
             return hctp::g_show_crowd ? 0u : 1u;
+        case RowKind::CameraFlash:
+            return hctp::g_camera_flash ? 0u : 1u;
         case RowKind::Volume: {
             if (s.audio_muted) return 0u;
             const int pct = std::clamp(static_cast<int>(std::lround(s.audio_volume * 100.0f)), 0, 100);
@@ -348,6 +395,12 @@ void recomp_apply_choice(ps2::CpuContext& ctx, uint32_t row, uint32_t choice) {
                 app::Save();
             }
             break;
+        case RowKind::RenderPercent:
+            if (choice < kRenderPctCount) {
+                s.render_percent = kRenderPctValues[choice];
+                app::Save();
+            }
+            break;
         case RowKind::Aspect:
             if (choice < 3u) {
                 s.aspect_mode = choice;
@@ -393,6 +446,16 @@ void recomp_apply_choice(ps2::CpuContext& ctx, uint32_t row, uint32_t choice) {
                 app::RequestRendererSwitch(kRendererValues[choice]);
             }
             break;
+        case RowKind::CustomTextures:
+            s.custom_textures = (choice == 0u);
+            app::Save();
+            ps2::gpu::TextureStore::instance().notify_settings_changed();
+            break;
+        case RowKind::MaxTextureSize:
+            if (choice < kMaxTexCount) {
+                ps2::gpu::TextureStore::instance().set_max_texture_size(kMaxTexValues[choice]);
+            }
+            break;
         case RowKind::CameraFov:
             if (choice < kFovCount) {
                 hctp::g_cam_fov = kFovValues[choice];
@@ -401,6 +464,10 @@ void recomp_apply_choice(ps2::CpuContext& ctx, uint32_t row, uint32_t choice) {
             break;
         case RowKind::Crowd:
             hctp::g_show_crowd = (choice == 0u);
+            app::Save();
+            break;
+        case RowKind::CameraFlash:
+            hctp::g_camera_flash = (choice == 0u);
             app::Save();
             break;
         case RowKind::Volume:
@@ -611,6 +678,7 @@ EE_FUNC(sub_00184C00) {
     const uint32_t row = ps2::mem::read32(ctx, ui + 24u);
     if (row == kOptSubValueCount) {
         app::menu::RestoreDefaults();
+        ps2::gpu::TextureStore::instance().notify_settings_changed();
         sync_recomp_sub_items(ctx);
         sync_recomp_wind_tables(ctx);
         ctx.gpr[31].u64[0] = saved_ra;

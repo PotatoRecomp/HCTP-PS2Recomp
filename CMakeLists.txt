@@ -17,6 +17,20 @@ else()
 endif()
 include(${SDK}/cmake/Ps2Recomp.cmake)
 
+FetchContent_Declare(cgltf
+    GIT_REPOSITORY https://github.com/jkuhlmann/cgltf.git
+    GIT_TAG v1.14
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR _none_)
+FetchContent_MakeAvailable(cgltf)
+
+set_source_files_properties(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/game/glb_model.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${cgltf_SOURCE_DIR};${PS2_STB_DIR}")
+set_source_files_properties(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/game/mod_packs.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${PS2_MINIZ_DIR}")
+
 file(GLOB PS2_HOST_SOURCES CONFIGURE_DEPENDS src/*/*.cpp)
 list(FILTER PS2_HOST_SOURCES EXCLUDE REGEX "/src/game/")
 
@@ -31,3 +45,9 @@ if(NOT GAME_PARTITIONS)
 endif()
 
 add_elf_image(HCTP SLUS_207.87 game.toml ${GAME_PARTITIONS} game)
+
+if(ANDROID)
+    target_link_libraries(main PRIVATE miniz)
+else()
+    target_link_libraries(HCTP PRIVATE miniz)
+endif()

@@ -1,9 +1,12 @@
 #include "app/app.h"
 #include "app/keys.h"
 #include "app/menu.h"
+#include "common/hctp_menu.h"
 #include "game/camera.h"
 #include "game/cheats.h"
 #include "game/crowd.h"
+#include "game/flash.h"
+#include "game/mod_packs.h"
 
 namespace {
 
@@ -28,6 +31,18 @@ void Init() {
     app::keys::SetActionLabels(kActionLabels);
 }
 
+void LoadExtra(const void* toml_table) {
+    app::keys::Load(toml_table);
+    hctp::LoadCheats(toml_table);
+    hctp::LoadModSettings(toml_table);
+}
+
+void SaveExtra(void* toml_table) {
+    app::keys::Save(toml_table);
+    hctp::SaveCheats(toml_table);
+    hctp::SaveModSettings(toml_table);
+}
+
 constexpr app::CompilerColours kHctpCompilerColours = {
     .bg        = 0x090B0F,
     .panel     = 0x121A29,
@@ -38,7 +53,7 @@ constexpr app::CompilerColours kHctpCompilerColours = {
     .accent_hi = 0x6BC2FF,
 };
 
-}
+}  // namespace
 
 const app::GameInfo app::kGame = {
     .title = L"WWE SmackDown! Here Comes the Pain",
@@ -47,11 +62,11 @@ const app::GameInfo app::kGame = {
     .log = "hctp",
     .settings = "settings.toml",
     .splash = L"splash",
-    .missing = L"Put WWE SmackDown! Here Comes the Pain (.iso or SLUS_207.87) in the assets folder.",
+    .missing = L"Put WWE SmackDown! Here Comes the Pain (.iso, .chd or SLUS_207.87) in the assets folder.",
     .images = {{"SLUS_207.87", "HCTP"}},
     .options = {},
-    .load = app::keys::Load,
-    .save = app::keys::Save,
+    .load = LoadExtra,
+    .save = SaveExtra,
     .init = Init,
     .loaded = nullptr,
     .window = nullptr,
@@ -67,14 +82,9 @@ const app::GameInfo app::kGame = {
     },
     .toggles = {
         {"crowd", "Crowd", "GAME", &hctp::g_show_crowd, true},
+        {"camera_flash", "Camera Flash", "GAME", &hctp::g_camera_flash, true},
     },
-    .cheats = {
-        {"cheat_inf_finishers", "Infinite Finishers (P1)", "MATCH", &hctp::g_cheat_inf_finishers, false},
-        {"cheat_god_mode", "God Mode (P1)", "MATCH", &hctp::g_cheat_god_mode, false},
-        {"cheat_weak_opponents", "Weak Opponents", "MATCH", &hctp::g_cheat_weak_opponents, false},
-        {"cheat_auto_reversal", "Auto Reversal (P1)", "MATCH", &hctp::g_cheat_auto_reversal, false},
-        {"cheat_no_countout", "No Count-Out", "MATCH", &hctp::g_cheat_no_countout, false},
-        {"cheat_unlock_all", "Unlock Everything", "UNLOCK & SEASON", &hctp::g_cheat_unlock_all, false},
-        {"cheat_max_money_exp", "Max Season Money & EXP", "UNLOCK & SEASON", &hctp::g_cheat_max_money_exp, false},
-    },
+    .menu_extra_rows = &hctp::DrawHctpMenuRows,
+    .reset_extra = &hctp::ResetCheats,
+    .on_textures_reloaded = &hctp::RescanModPacks,
 };

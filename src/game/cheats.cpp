@@ -3,6 +3,8 @@
 #include "cpu/ee_abi.h"
 #include "cpu/ee_ops.h"
 
+#include <toml++/toml.hpp>
+
 #include <cstdint>
 
 namespace hctp {
@@ -15,7 +17,42 @@ bool g_cheat_no_countout = false;
 bool g_cheat_unlock_all = false;
 bool g_cheat_max_money_exp = false;
 
+const std::vector<CheatEntry>& AllCheats() {
+    static const std::vector<CheatEntry> kCheats = {
+        {"cheat_inf_finishers",  "Infinite Finishers (P1)",  "MATCH",           &g_cheat_inf_finishers},
+        {"cheat_god_mode",       "God Mode (P1)",            "MATCH",           &g_cheat_god_mode},
+        {"cheat_weak_opponents", "Weak Opponents",           "MATCH",           &g_cheat_weak_opponents},
+        {"cheat_auto_reversal",  "Auto Reversal (P1)",       "MATCH",           &g_cheat_auto_reversal},
+        {"cheat_no_countout",    "No Count-Out",             "MATCH",           &g_cheat_no_countout},
+        {"cheat_unlock_all",     "Unlock Everything",        "UNLOCK & SEASON", &g_cheat_unlock_all},
+        {"cheat_max_money_exp",  "Max Season Money & EXP",   "UNLOCK & SEASON", &g_cheat_max_money_exp},
+    };
+    return kCheats;
 }
+
+void LoadCheats(const void* toml_table) {
+    if (!toml_table) return;
+    const auto& t = *static_cast<const toml::table*>(toml_table);
+    for (const CheatEntry& ch : AllCheats()) {
+        if (ch.key && ch.value) *ch.value = t[ch.key].value_or(false);
+    }
+}
+
+void SaveCheats(void* toml_table) {
+    if (!toml_table) return;
+    auto& t = *static_cast<toml::table*>(toml_table);
+    for (const CheatEntry& ch : AllCheats()) {
+        if (ch.key && ch.value) t.insert_or_assign(ch.key, *ch.value);
+    }
+}
+
+void ResetCheats() {
+    for (const CheatEntry& ch : AllCheats()) {
+        if (ch.value) *ch.value = false;
+    }
+}
+
+}  // namespace hctp
 
 namespace {
 

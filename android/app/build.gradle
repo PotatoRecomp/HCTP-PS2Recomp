@@ -97,6 +97,18 @@ android {
                 if (new File(cachedVk, "CMakeLists.txt").exists()) {
                     cmakeArgs.add("-DFETCHCONTENT_SOURCE_DIR_VULKAN_HEADERS=${cachedVk.absolutePath.replace('\\', '/')}")
                 }
+                def cachedChdr = new File(localDepsDir, "libchdr-src")
+                if (new File(cachedChdr, "CMakeLists.txt").exists()) {
+                    cmakeArgs.add("-DFETCHCONTENT_SOURCE_DIR_LIBCHDR=${cachedChdr.absolutePath.replace('\\', '/')}")
+                }
+                def cachedStb = new File(localDepsDir, "stb-src")
+                if (new File(cachedStb, "stb_image.h").exists()) {
+                    cmakeArgs.add("-DFETCHCONTENT_SOURCE_DIR_STB=${cachedStb.absolutePath.replace('\\', '/')}")
+                }
+                def cachedCgltf = new File(localDepsDir, "cgltf-src")
+                if (new File(cachedCgltf, "cgltf.h").exists()) {
+                    cmakeArgs.add("-DFETCHCONTENT_SOURCE_DIR_CGLTF=${cachedCgltf.absolutePath.replace('\\', '/')}")
+                }
                 if (project.hasProperty("pgoMode")) {
                     cmakeArgs.add("-DPS2_PGO_MODE=${project.property('pgoMode').toString()}")
                 }

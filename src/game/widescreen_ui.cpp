@@ -12,13 +12,16 @@ namespace {
 constexpr uint32_t kGsCtxPtrAddr = 0x00524EB0u;
 constexpr uint32_t kHudCtrlVtable0 = 0x0047F040u;
 constexpr uint32_t kHudCtrlVtable1 = 0x0047F050u;
+constexpr uint32_t kMenuEntranceVtable = 0x0047D560u;
 
 std::vector<uint32_t> g_active_nowload;
 std::vector<uint32_t> g_active_warnings;
 uint32_t g_last_hud = 0u;
+uint32_t g_entrance_nameplate = 0u;
 thread_local float g_ui_shift_x = 0.0f;
 thread_local uint32_t g_active_hud = 0u;
 thread_local bool g_in_menubar = false;
+thread_local bool g_in_entrance_nameplate = false;
 
 bool hud_ctrl_live(ps2::CpuContext& ctx, uint32_t hud) {
     return hud != 0u &&
@@ -143,6 +146,22 @@ EE_FUNC(sub_0014B500) {
     __imp__sub_0014B500(ctx);
     if (verts == 0u) return;
     if (shift != 0.0f) {
+        if (g_in_entrance_nameplate) {
+            const float right_clip = (ui_disp_width(ctx) - 1.0f) * 16.0f;
+            float minx16 = 1e30f;
+            for (uint32_t i = 0u; i < 4u; ++i) {
+                const float x = std::bit_cast<float>(ps2::mem::read32(ctx, verts + i * 16u));
+                if (x < minx16) minx16 = x;
+            }
+            if (minx16 >= right_clip) {
+                for (uint32_t i = 0u; i < 4u; ++i) {
+                    const uint32_t a = verts + i * 16u;
+                    ps2::mem::write32(ctx, a, 0u);
+                    ps2::mem::write32(ctx, a + 4u, 0u);
+                }
+                return;
+            }
+        }
         const float dx16 = shift * 16.0f;
         for (uint32_t i = 0u; i < 4u; ++i) {
             const uint32_t a = verts + i * 16u;
@@ -231,6 +250,11 @@ EE_FUNC(sub_0015E530) {
     const float dx16 = shift * 16.0f;
     const uint32_t orig_x0 = ps2::mem::read32(ctx, spr + 192u);
     const uint32_t orig_x1 = ps2::mem::read32(ctx, spr + 208u);
+    if (g_in_entrance_nameplate &&
+        std::min(std::bit_cast<float>(orig_x0), std::bit_cast<float>(orig_x1)) >=
+            (ui_disp_width(ctx) - 1.0f) * 16.0f) {
+        return;
+    }
     ps2::mem::write32(ctx, spr + 192u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x0) + dx16));
     ps2::mem::write32(ctx, spr + 208u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x1) + dx16));
     __imp__sub_0015E530(ctx);
@@ -248,6 +272,11 @@ EE_FUNC(sub_0015F450) {
     const float dx16 = shift * 16.0f;
     const uint32_t orig_x0 = ps2::mem::read32(ctx, spr + 192u);
     const uint32_t orig_x1 = ps2::mem::read32(ctx, spr + 208u);
+    if (g_in_entrance_nameplate &&
+        std::min(std::bit_cast<float>(orig_x0), std::bit_cast<float>(orig_x1)) >=
+            (ui_disp_width(ctx) - 1.0f) * 16.0f) {
+        return;
+    }
     ps2::mem::write32(ctx, spr + 192u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x0) + dx16));
     ps2::mem::write32(ctx, spr + 208u, std::bit_cast<uint32_t>(std::bit_cast<float>(orig_x1) + dx16));
     __imp__sub_0015F450(ctx);
@@ -332,15 +361,24 @@ EE_FUNC(sub_00196E20) {
             }
         }
     }
+    bool is_entrance_nameplate = false;
+    if (shift == 0.0f && obj && obj == g_entrance_nameplate &&
+        ps2::mem::read32(ctx, obj) == kMenuEntranceVtable) {
+        shift = -ui_edge_shift(ctx);
+        is_entrance_nameplate = true;
+    }
     if (shift == 0.0f) {
         __imp__sub_00196E20(ctx);
         g_in_menubar = prev_mb;
         return;
     }
     const float prev = g_ui_shift_x;
+    const bool prev_entr = g_in_entrance_nameplate;
     g_ui_shift_x = shift;
+    g_in_entrance_nameplate = is_entrance_nameplate;
     __imp__sub_00196E20(ctx);
     g_ui_shift_x = prev;
+    g_in_entrance_nameplate = prev_entr;
     g_in_menubar = prev_mb;
 }
 
@@ -362,5 +400,34 @@ EE_FUNC(sub_00163420) {
     const float prev = g_ui_shift_x;
     g_ui_shift_x = shift;
     __imp__sub_00163420(ctx);
+    g_ui_shift_x = prev;
+}
+
+EE_FUNC(sub_002CFDD0) {
+    const uint32_t entr = ctx.gpr[4].u32[0];
+    __imp__sub_002CFDD0(ctx);
+    if (entr) {
+        g_entrance_nameplate = ps2::mem::read32(ctx, entr + 1476u);
+    }
+}
+
+EE_FUNC(sub_002CF7F0) {
+    const uint32_t entr = ctx.gpr[4].u32[0];
+    if (entr && g_entrance_nameplate != 0u &&
+        ps2::mem::read32(ctx, entr + 1476u) == g_entrance_nameplate) {
+        g_entrance_nameplate = 0u;
+    }
+    __imp__sub_002CF7F0(ctx);
+}
+
+EE_FUNC(sub_002D27D0) {
+    const float edge = ui_edge_shift(ctx);
+    if (edge == 0.0f) {
+        __imp__sub_002D27D0(ctx);
+        return;
+    }
+    const float prev = g_ui_shift_x;
+    g_ui_shift_x = -edge;
+    __imp__sub_002D27D0(ctx);
     g_ui_shift_x = prev;
 }

@@ -8,19 +8,19 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 > **Work in Progress (WIP)**: This project is still under active development. Gameplay, menus, FMVs, audio, and saves are functional, but graphical glitches, missing GS/SPU2 edge cases, and platform-specific bugs may still occur.
 
 > [!NOTE]
-> This project does not include any game assets. You must provide the files from your own legally acquired NTSC-U copy of the game (`.iso` or `SLUS_207.87`) to install or build.
+> This project does not include any game assets. You must provide the files from your own legally acquired NTSC-U copy of the game (`.iso`, `.chd`, or `SLUS_207.87`) to install or build.
 
 ## Installation
 
 ### Windows
-- Put your NTSC-U game `.iso` (or `SLUS_207.87`) in the `assets` folder beside `HCTP.exe`.
+- Put your NTSC-U game `.iso`, `.chd`, or `SLUS_207.87` in the `assets` folder beside `HCTP.exe`.
 - Run `HCTP.exe`. The first start compiles `HCTP.dll` locally for your PC; this only happens once.
 - Recomp settings can be adjusted at any time through the Settings overlay, which is opened with <kbd>F10</kbd> by default, or in `settings.toml` beside the exe.
 
 ### Android
 - Install the built APK (`app-release.apk`) and grant **All Files Access** on first launch.
-- Place your NTSC-U game `.iso` directly inside `/storage/emulated/0/HCTP/` (e.g. `/storage/emulated/0/HCTP/WWE SmackDown! Here Comes the Pain.iso`).
-- Launch the app. Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, game options, audio, and touch controls.
+- Place your NTSC-U game `.iso` or `.chd` directly inside `/storage/emulated/0/HCTP/` (e.g. `/storage/emulated/0/HCTP/WWE SmackDown! Here Comes the Pain.chd`).
+- Launch the app. Open the settings menu via the top-center menu button (or use the in-game **OPTIONS -> RECOMP SETTINGS** menu) to configure graphics, game options, mods, audio, and touch controls.
 
 ## Features
 
@@ -35,10 +35,13 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 - **Multiple Backends** - Native Direct3D 12, Direct3D 11, and Vulkan hardware GS renderers (Vulkan on Android) with seamless live renderer switching and software renderer fallback.
 - **Anti-Aliasing** - `Off`, `FXAA`, `SMAA`, `MSAA 2x`, `MSAA 4x`, `MSAA 2x + FXAA`, and `MSAA 4x + SMAA`.
 - **Scaling Filter (AMD FidelityFX)** - `Nearest`, `Bilinear`, `CAS` (Contrast Adaptive Sharpening), and `FSR 1` (EASU + RCAS).
+- **Custom Vulkan Drivers (Android)** - Install and switch custom AdrenoTools Vulkan driver `.zip` packages on Qualcomm Adreno devices.
 
 ### Game Options
 - **Camera FOV** - Adjustable match camera field of view (`75%`–`140%`).
-- **Crowd (`ON / OFF`)** - Live toggle for 3D audience and crowd signboards across entrances and gameplay to boost performance on lower-end devices.
+- **Crowd (`ON / OFF`)** - Live toggle for 3D audience and crowd signboards across entrances and gameplay.
+- **Camera Flash (`ON / OFF`)** - Toggle arena camera flash bursts during entrances and matches.
+- **Cheats** - Live toggles for Infinite Finishers, God Mode, Weak Opponents, Auto Reversal, No Count-Out, Unlock Everything, and Max Season Money & EXP.
 - **In-Game Recomp Settings** - Integrated directly inside HCTP's native `OPTIONS` menu on both Windows and Android.
 
 ### Audio and Video
@@ -46,9 +49,9 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 - **MPEG FMV Playback** - Full Sofdec MPEG-1/2 movie playback via runtime-loaded LGPL FFmpeg (Windows) and Ittiam `libmpeg2` (Android).
 
 ### Textures and Modding
-- **Texture Replacement** - Replaces game textures with PNG images placed in `textures/replacement/` beside `HCTP.exe`.
-- **Texture Dumping** - Dumps game textures to `textures/dumps/` for creating texture packs.
-- **Loose-File Mods** - Place replacement game files in `mods/` beside `HCTP.exe` to override files inside the disc image.
+- **Unified `.zip` Mod Packs** - Install, toggle, prioritize, and manage `.zip` packs in `textures/packs/` from the **MODS** tab (supports HD `.png` textures, native PS2 `.pach`/`.pac` wrestler swaps, rigged/attached `.glb`/`.gltf`/`.vrm` 3D models with in-game Target Wrestler selection, and `mods/` disc overrides).
+- **Loose Texture Replacement & Dumping** - Replaces textures from `textures/replacement/`, supports configurable `Max Texture Size`, and captures on-screen textures with automatic HCTP labels via **SNAPSHOT** to `textures/dumps/`.
+- **Loose-File Mods** - Place replacement game files in `mods/` beside `HCTP.exe` (or `/storage/emulated/0/HCTP/mods/` on Android) to override files inside the `.iso` / `.chd`.
 
 ### Input
 - **Controller & Multitap** - SDL3 support for Xbox, PlayStation, and Switch controllers with rumble and up to 8 local players.
@@ -79,7 +82,7 @@ This port was created using the [PS2 ELF Recomp](https://github.com/PotatoRecomp
 
 ### Windows
 1. Place the `PS2-ELFRecomp` SDK beside this repository (`../PS2-ELFRecomp`) or inside it as `sdk/`.
-2. Put your NTSC-U game `.iso` or `SLUS_207.87` in the `assets/` folder.
+2. Put your NTSC-U game `.iso`, `.chd`, or `SLUS_207.87` in the `assets/` folder.
 3. Install Visual Studio 2022+ with **Desktop development with C++**, **C++ Clang tools for Windows**, and **C++ CMake tools for Windows** (plus Ninja).
 4. Run `build.bat`. To package a clean release archive without game code, run `release.bat`.
 
