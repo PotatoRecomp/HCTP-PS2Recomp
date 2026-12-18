@@ -30,6 +30,9 @@ set_source_files_properties(
 set_source_files_properties(
     ${CMAKE_CURRENT_SOURCE_DIR}/src/game/mod_packs.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${PS2_MINIZ_DIR}")
+set_source_files_properties(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/game/vu1_native_overrides.cpp
+    PROPERTIES COMPILE_OPTIONS "-O3")
 
 file(GLOB PS2_HOST_SOURCES CONFIGURE_DEPENDS src/*/*.cpp)
 list(FILTER PS2_HOST_SOURCES EXCLUDE REGEX "/src/game/")
