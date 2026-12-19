@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "0.2.2",
+  "versionCode": 5,
+  "versionName": "0.2.3",
   "url": "https://github.com/PotatoRecomp/HCTP-PS2Recomp/releases/latest",
   "notes": {
-    "en": "Added PS2 memory card import and export, diagnostic report button, and Android menu and fullscreen polish.",
-    "id": "Menambahkan impor dan ekspor kartu memori PS2, tombol laporan diagnostik, serta penyempurnaan menu dan tampilan layar penuh di Android."
+    "en": "Performance improvements, bug fixes, and modded ISO support.",
+    "id": "Peningkatan performa, perbaikan bug, dan dukungan ISO mod."
   }
 }

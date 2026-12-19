@@ -73,8 +73,8 @@ android {
         applicationId "org.potatorecomp.${gameIdRaw}"
         minSdk 29
         targetSdk 34
-        versionCode 4
-        versionName "0.2.2"
+        versionCode 5
+        versionName "0.2.3"
         resValue "string", "app_name", gameTitleRes
         resValue "string", "storage_folder", storageFolderRes
 
@@ -109,11 +109,18 @@ android {
                 if (new File(cachedCgltf, "cgltf.h").exists()) {
                     cmakeArgs.add("-DFETCHCONTENT_SOURCE_DIR_CGLTF=${cachedCgltf.absolutePath.replace('\\', '/')}")
                 }
+                def defaultPgoProfile = new File(gameRoot, "pgo/android-arm64.profdata")
                 if (project.hasProperty("pgoMode")) {
                     cmakeArgs.add("-DPS2_PGO_MODE=${project.property('pgoMode').toString()}")
-                }
-                if (project.hasProperty("pgoProfile")) {
+                    if (project.hasProperty("pgoProfile")) {
+                        cmakeArgs.add("-DPS2_PGO_PROFILE=${project.property('pgoProfile').toString().replace('\\', '/')}")
+                    }
+                } else if (project.hasProperty("pgoProfile")) {
+                    cmakeArgs.add("-DPS2_PGO_MODE=USE")
                     cmakeArgs.add("-DPS2_PGO_PROFILE=${project.property('pgoProfile').toString().replace('\\', '/')}")
+                } else if (defaultPgoProfile.exists()) {
+                    cmakeArgs.add("-DPS2_PGO_MODE=USE")
+                    cmakeArgs.add("-DPS2_PGO_PROFILE=${defaultPgoProfile.absolutePath.replace('\\', '/')}")
                 }
                 arguments(*cmakeArgs)
             }
