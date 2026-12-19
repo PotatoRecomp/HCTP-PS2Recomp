@@ -1,9 +1,9 @@
 {
-  "versionCode": 3,
-  "versionName": "0.2.1",
+  "versionCode": 4,
+  "versionName": "0.2.2",
   "url": "https://github.com/PotatoRecomp/HCTP-PS2Recomp/releases/latest",
   "notes": {
-    "en": "SD card / custom game folder support and draggable touch layout editor bar.",
-    "id": "Dukungan SD card / folder game kustom dan bar edit layout tombol yang bisa digeser."
+    "en": "Added PS2 memory card import and export, diagnostic report button, and Android menu and fullscreen polish.",
+    "id": "Menambahkan impor dan ekspor kartu memori PS2, tombol laporan diagnostik, serta penyempurnaan menu dan tampilan layar penuh di Android."
   }
 }
