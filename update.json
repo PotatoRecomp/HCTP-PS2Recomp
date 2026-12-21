@@ -1,9 +1,9 @@
 {
-  "versionCode": 5,
-  "versionName": "0.2.3",
+  "versionCode": 6,
+  "versionName": "0.2.4",
   "url": "https://github.com/PotatoRecomp/HCTP-PS2Recomp/releases/latest",
   "notes": {
-    "en": "Performance improvements, bug fixes, and modded ISO support.",
-    "id": "Peningkatan performa, perbaikan bug, dan dukungan ISO mod."
+    "en": "Fixed Season mode crash.",
+    "id": "Memperbaiki force close di mode Season."
   }
 }
