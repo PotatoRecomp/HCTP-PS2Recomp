@@ -226,40 +226,39 @@ My_Mod.zip
 
 | Base ID | `target` Slug | Wrestler | Base ID | `target` Slug | Wrestler |
 |---|---|---|---|---|---|
-| `0x00` | `the_rock` | The Rock | `0x46` | `goldust` | Goldust |
-| `0x01` | `stone_cold` | Stone Cold Steve Austin | `0x47` | `goldberg` | Goldberg |
-| `0x02` | `triple_h` | Triple H | `0x48` | `sable` | Sable |
-| `0x03` | `undertaker` | Undertaker | `0x50` | `stephanie_mcmahon` | Stephanie McMahon |
-| `0x04` | `rob_van_dam` | Rob Van Dam | `0x52` | `jim_ross` | Jim Ross |
-| `0x05` | `kurt_angle` | Kurt Angle | `0x53` | `jerry_lawler` | Jerry Lawler |
-| `0x06` | `chris_jericho` | Chris Jericho | `0x55` | `linda_mcmahon` | Linda McMahon |
-| `0x07` | `kane` | Kane | `0x56` | `sean_ohaire` | Sean O'Haire |
-| `0x08` | `booker_t` | Booker T | `0x58` | `sgt_slaughter` | Sgt. Slaughter |
-| `0x09` | `chris_benoit` | Chris Benoit | `0x59` | `rodney_mack` | Rodney Mack |
-| `0x10` | `edge` | Edge | `0x60` | `batista` | Batista |
-| `0x11` | `christian` | Christian | `0x61` | `ric_flair` | Ric Flair |
-| `0x12` | `matt_hardy` | Matt Hardy | `0x62` | `val_venis` | Val Venis |
-| `0x14` | `lita` | Lita | `0x63` | `the_rock_classic` | The Rock (Classic) |
-| `0x15` | `bubba_ray` | Bubba Ray Dudley | `0x64` | `a_train` | A-Train |
-| `0x16` | `dvon` | D-Von Dudley | `0x65` | `tazz` | Tazz |
-| `0x18` | `rikishi` | Rikishi | `0x66` | `kevin_nash` | Kevin Nash |
-| `0x19` | `scott_steiner` | Scott Steiner | `0x67` | `steven_richards` | Steven Richards |
-| `0x20` | `shane_mcmahon` | Shane McMahon | `0x68` | `roddy_piper` | Roddy Piper |
-| `0x21` | `vince_mcmahon` | Vince McMahon | `0x69` | `ted_dibiase` | Ted DiBiase |
-| `0x22` | `eric_bischoff` | Eric Bischoff | `0x70` | `jimmy_snuka` | Jimmy Snuka |
-| `0x23` | `rey_mysterio` | Rey Mysterio | `0x71` | `sho_funaki` | Funaki |
-| `0x25` | `brock_lesnar` | Brock Lesnar | `0x72` | `undertaker_classic` | Undertaker (Classic) |
-| `0x26` | `big_show` | Big Show | `0x73` | `shelton_benjamin` | Shelton Benjamin |
-| `0x27` | `trish_stratus` | Trish Stratus | `0x74` | `charlie_haas` | Charlie Haas |
-| `0x28` | `tajiri` | Tajiri | `0x75` | `animal` | Animal |
-| `0x29` | `randy_orton` | Randy Orton | `0x76` | `hawk` | Hawk |
-| `0x30` | `lance_storm` | Lance Storm | `0x79` | `iron_sheik` | Iron Sheik |
-| `0x31` | `stacy_keibler` | Stacy Keibler | `0x80` | `nikolai_volkoff` | Nikolai Volkoff |
-| `0x34` | `rico` | Rico | `0x81` | `george_steele` | George Steele |
-| `0x37` | `chavo_guerrero` | Chavo Guerrero | `0x82` | `hillbilly_jim` | Hillbilly Jim |
-| `0x38` | `victoria` | Victoria | `0x83` | `rhyno` | Rhyno |
-| `0x39` | `john_cena` | John Cena | `0x84` | `jazz` | Jazz |
-| `0x40` | `hurricane` | The Hurricane | `0x85` | `ultimo_dragon` | Ultimo Dragon |
-| `0x42` | `torrie_wilson` | Torrie Wilson | | | |
-| `0x44` | `eddie_guerrero` | Eddie Guerrero | | | |
-| `0x45` | `shawn_michaels` | Shawn Michaels | | | |
+| `0x00` | `the_rock` | The Rock | `0x45` | `shawn_michaels` | Shawn Michaels |
+| `0x01` | `stone_cold` | Stone Cold Steve Austin | `0x46` | `goldust` | Goldust |
+| `0x02` | `triple_h` | Triple H | `0x47` | `goldberg` | Goldberg |
+| `0x03` | `undertaker` | Undertaker | `0x48` | `sable` | Sable |
+| `0x04` | `rob_van_dam` | Rob Van Dam | `0x50` | `shane_mcmahon` | Shane McMahon |
+| `0x05` | `kurt_angle` | Kurt Angle | `0x52` | `jim_ross` | Jim Ross |
+| `0x06` | `chris_jericho` | Chris Jericho | `0x53` | `jerry_lawler` | Jerry Lawler |
+| `0x07` | `kane` | Kane | `0x55` | `linda_mcmahon` | Linda McMahon |
+| `0x08` | `booker_t` | Booker T | `0x56` | `eddie_guerrero` | Eddie Guerrero |
+| `0x09` | `chris_benoit` | Chris Benoit | `0x58` | `sgt_slaughter` | Sgt. Slaughter |
+| `0x10` | `edge` | Edge | `0x59` | `rodney_mack` | Rodney Mack |
+| `0x11` | `christian` | Christian | `0x60` | `batista` | Batista |
+| `0x12` | `matt_hardy` | Matt Hardy | `0x61` | `randy_orton` | Randy Orton |
+| `0x14` | `lita` | Lita | `0x62` | `val_venis` | Val Venis |
+| `0x15` | `bubba_ray` | Bubba Ray Dudley | `0x63` | `the_rock_classic` | The Rock (Classic) |
+| `0x16` | `dvon` | D-Von Dudley | `0x64` | `a_train` | A-Train |
+| `0x18` | `lance_storm` | Lance Storm | `0x65` | `tazz` | Tazz |
+| `0x19` | `scott_steiner` | Scott Steiner | `0x66` | `kevin_nash` | Kevin Nash |
+| `0x20` | `stephanie_mcmahon` | Stephanie McMahon | `0x67` | `steven_richards` | Steven Richards |
+| `0x21` | `vince_mcmahon` | Vince McMahon | `0x68` | `roddy_piper` | Roddy Piper |
+| `0x22` | `eric_bischoff` | Eric Bischoff | `0x69` | `ted_dibiase` | Ted DiBiase |
+| `0x23` | `rey_mysterio` | Rey Mysterio | `0x70` | `jimmy_snuka` | Jimmy Snuka |
+| `0x25` | `test` | Test | `0x71` | `sho_funaki` | Funaki |
+| `0x26` | `big_show` | Big Show | `0x72` | `undertaker_classic` | Undertaker (Classic) |
+| `0x27` | `trish_stratus` | Trish Stratus | `0x73` | `shelton_benjamin` | Shelton Benjamin |
+| `0x28` | `tajiri` | Tajiri | `0x74` | `charlie_haas` | Charlie Haas |
+| `0x29` | `rikishi` | Rikishi | `0x75` | `animal` | Animal |
+| `0x30` | `ric_flair` | Ric Flair | `0x76` | `hawk` | Hawk |
+| `0x31` | `stacy_keibler` | Stacy Keibler | `0x79` | `iron_sheik` | Iron Sheik |
+| `0x34` | `rico` | Rico | `0x80` | `nikolai_volkoff` | Nikolai Volkoff |
+| `0x37` | `chavo_guerrero` | Chavo Guerrero | `0x81` | `george_steele` | George Steele |
+| `0x38` | `victoria` | Victoria | `0x82` | `hillbilly_jim` | Hillbilly Jim |
+| `0x39` | `john_cena` | John Cena | `0x83` | `rhyno` | Rhyno |
+| `0x40` | `hurricane` | The Hurricane | `0x84` | `jazz` | Jazz |
+| `0x42` | `torrie_wilson` | Torrie Wilson | `0x85` | `ultimo_dragon` | Ultimo Dragon |
+| `0x44` | `brock_lesnar` | Brock Lesnar | | | |

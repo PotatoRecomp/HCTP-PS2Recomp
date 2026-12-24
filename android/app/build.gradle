@@ -73,8 +73,8 @@ android {
         applicationId "org.potatorecomp.${gameIdRaw}"
         minSdk 29
         targetSdk 34
-        versionCode 6
-        versionName "0.2.4"
+        versionCode 7
+        versionName "0.2.5"
         resValue "string", "app_name", gameTitleRes
         resValue "string", "storage_folder", storageFolderRes
 
@@ -166,6 +166,12 @@ android {
             res.srcDirs += [
                     new File(sdkDir, "android/res")
             ]
+        }
+        release {
+            assets.srcDirs += [new File(gameRoot, "android/touch")]
+        }
+        debug {
+            assets.srcDirs += [new File(gameRoot, "android/touch")]
         }
     }
 

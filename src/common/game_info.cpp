@@ -5,6 +5,13 @@
 #include "game/cheats.h"
 #include "game/mod_packs.h"
 
+#if defined(__ANDROID__)
+#include "android/touch.h"
+#include "core/input.h"
+
+#include <iterator>
+#endif
+
 namespace {
 
 constexpr const char* kActionLabels[app::keys::kCount] = {
@@ -26,6 +33,28 @@ constexpr const char* kActionLabels[app::keys::kCount] = {
 
 void Init() {
     app::keys::SetActionLabels(kActionLabels);
+#if defined(__ANDROID__)
+    touch::AddControl({
+        .key = "btn_l2_r2",
+        .label = "L2+R2",
+        .ds2_mask = input::ds2::kL2 | input::ds2::kR2,
+        .x = 0.7953f,
+        .y = 0.5313f,
+        .size = 0.1267f,
+    });
+    touch::AddControl({
+        .key = "btn_l1_l2",
+        .label = "L1+L2",
+        .ds2_mask = input::ds2::kL1 | input::ds2::kL2,
+        .x = 0.7953f,
+        .y = 0.3785f,
+        .size = 0.1267f,
+    });
+    constexpr touch::DefaultOverride kTouchDefaults[] = {
+        {.key = "rstick", .x = 0.735f, .y = 0.785f},
+    };
+    touch::SetDefaultOverrides(kTouchDefaults, std::size(kTouchDefaults));
+#endif
 }
 
 void LoadExtra(const void* toml_table) {

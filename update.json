@@ -1,9 +1,9 @@
 {
-  "versionCode": 6,
-  "versionName": "0.2.4",
+  "versionCode": 7,
+  "versionName": "0.2.5",
   "url": "https://github.com/PotatoRecomp/HCTP-PS2Recomp/releases/latest",
   "notes": {
-    "en": "Fixed Season mode crash.",
-    "id": "Memperbaiki force close di mode Season."
+    "en": "New touch controls and bug fixes.",
+    "id": "Tombol sentuh baru dan perbaikan bug."
   }
 }
